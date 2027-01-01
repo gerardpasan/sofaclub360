@@ -1,7 +1,7 @@
 /* SofaClub360 · Appsis360 · GpM1978 */
 (function () {
 'use strict';
-const VERSION = '1.0.1', FECHA = '01/01/2027';
+const VERSION = '1.1.0', FECHA = '01/01/2027';
 const API = 'https://tvfcohlmputcscmqyllw.supabase.co', CLAVE_PUB = 'sb_publishable_QvPHDQ6dEvkTzUUj3Rru7Q_FiFBjKiL'; // clave pública
 const WEB = 'https://sofaclub360.appsis360.com/', EJ = window.EJEMPLO360;
 const $ = s => document.querySelector(s), app = $('#app');
@@ -19,7 +19,8 @@ const pon = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return
 const VACIO = { nombre: '', personas: [], titulos: [], opiniones: [] };
 let E = null;
 function cargar() {
-  E = Object.assign({ listas: [], actual: null, ranking: null, recorrido: false, promoNo: false, nombre: '' }, lee('sc360:estado', {}));
+  E = Object.assign({ listas: [], actual: null, ranking: null, recorrido: false, promoNo: false, nombre: '', no: [] }, lee('sc360:estado', {}));
+  if (!Array.isArray(E.no)) E.no = [];
   E.listas = (Array.isArray(E.listas) ? E.listas : []).filter(l => l && typeof l.codigo === 'string');
   for (const l of E.listas) { l.cola = Array.isArray(l.cola) ? l.cola : []; l.base = Object.assign({}, VACIO, lee('sc360:l:' + l.codigo, {})); }
 }
@@ -133,6 +134,31 @@ const ficha = (l, t) => !t.tmdb ? null : l.ejemplo ? EJ.ficha(t.tipo, t.tmdb) : 
 const temporada = (l, t, n) => !t.tmdb ? null : l.ejemplo ? EJ.temporada(t.tmdb, n) : traer(l, 't:' + t.tmdb + ':' + n, { accion: 'temporada', id: t.tmdb, n });
 const salidas = f => ((f && f.temporadas) || []).filter(s => s.caps > 0 && s.fecha && s.fecha <= hoy());
 
+const parecidas = (l, x) => l.ejemplo ? EJ.parecidas(x.tipo, x.tmdb) : traer(l, 'p:' + x.tipo + ':' + x.tmdb, { accion: 'parecidas', tipo: x.tipo, id: x.tmdb });
+const novedades = (l, que) => l.ejemplo ? EJ.novedades(que) : traer(l, 'n:' + que, { accion: 'novedades', que });
+
+/* ---------- Propuestas: se calculan en el dispositivo con tus notas. Al servidor solo se le piden títulos parecidos ---------- */
+const clave = x => x.tipo + ':' + x.tmdb;
+const latino = s => /[A-Za-zÀ-ÿ0-9]/.test(s || '');
+function misListas() { const r = E.listas.filter(l => !l.ejemplo && !l.perdida); return r.length ? r : E.listas; }
+function propuestas(l) {
+  const tengo = new Set(E.no), notas = new Map();
+  (l.ejemplo ? [l] : misListas()).forEach(m => D(m).titulos.forEach(t => {
+    if (!t.tmdb) return; tengo.add(clave(t)); const o = opi(m, t.id, m.persona); if (!o) return;
+    const peso = o.nota === 5 ? 2 : o.nota === 4 ? 1.3 : o.nota && o.nota < 3 ? -1 : !o.nota && t.estado === 'viendo' && ultimoCap(o) ? 1 : 0;
+    if (peso) notas.set(clave(t), { t, peso, cuando: String(o.cambiado || '') });
+  }));
+  const sem = [...notas.values()], buenas = sem.filter(x => x.peso > 0).sort((a, b) => b.peso - a.peso || b.cuando.localeCompare(a.cuando)).slice(0, 6), malas = sem.filter(x => x.peso < 0).sort((a, b) => b.cuando.localeCompare(a.cuando)).slice(0, 3);
+  const mal = new Set(), m = new Map(); let falta = 0;
+  malas.forEach(x => { const d = parecidas(l, x.t); if (!d) falta++; else d.resultados.slice(0, 10).forEach(r => mal.add(clave(r))); });
+  buenas.forEach(x => { const d = parecidas(l, x.t); if (!d) { falta++; return; } d.resultados.forEach((r, i) => {
+    const k = clave(r); if (tengo.has(k) || !latino(r.titulo)) return;
+    const a = m.get(k) || { r, p: 0, por: x.t, mejor: 0 }, v = x.peso * (1 - i / 30); a.p += v; if (v > a.mejor) { a.mejor = v; a.por = x.t; } m.set(k, a);
+  }); });
+  const lista = [...m.values()].map(a => { a.p += a.r.media ? (a.r.media - 6.5) * .25 : -.3; if (mal.has(clave(a.r))) a.p -= 1.5; return a; }).filter(a => a.p > 0).sort((a, b) => b.p - a.p).slice(0, 15);
+  return { lista, falta, hay: buenas.length };
+}
+
 /* ---------- Capítulos: [1,2,5] o, para tramos largos, [0,desde,hasta] ---------- */
 function abrir(a) { const r = []; for (let i = 0; i < (a || []).length; i++) { if (a[i] === 0 && i + 2 < a.length) { for (let x = a[i + 1]; x <= a[i + 2] && r.length < 3000; x++) r.push(x); i += 2; } else if (a[i] > 0) r.push(a[i]); } return [...new Set(r)].sort((x, y) => x - y); }
 function cerrar(a) { const r = []; let i = 0; while (i < a.length) { let j = i; while (j + 1 < a.length && a[j + 1] === a[j] + 1) j++; if (j - i >= 3) r.push(0, a[i], a[j]); else for (let x = i; x <= j; x++) r.push(a[x]); i = j + 1; } return r; }
@@ -141,7 +167,7 @@ function ultimoCap(o) { const ts = Object.keys((o && o.caps) || {}).map(Number).
 
 /* ---------- Dibujos ---------- */
 const svg = (d, v = 24, n = v) => crudo(`<svg width="${n}" height="${n}" viewBox="0 0 ${v} ${v}" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`);
-const I = { atras: svg('<path d="M15 5l-7 7 7 7"/>'), abajo: svg('<path d="M5 8l5 5 5-5"/>', 20), ok: svg('<path d="M3 8.500l3.500 3.500L13 5"/>', 16), luna: crudo('<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M20 4a11.500 11.500 0 1 0 6 16A10 10 0 0 1 20 4z" fill="#ffcc00"/></svg>'), aviso: svg('<path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 22h4"/>') };
+const I = { colores: crudo('<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.200"><path d="M12 3.500a8.500 8.500 0 1 0 0 17c1.800 0 2-1.300 1.300-2.300-.8-1.300 0-2.700 1.700-2.700h2.300c2 0 3.200-1.400 3.200-3.300C20.500 7.200 16.700 3.500 12 3.500z"/><g fill="currentColor" stroke="none"><circle cx="8" cy="10.500" r="1.400"/><circle cx="12" cy="7.800" r="1.400"/><circle cx="16" cy="10.300" r="1.400"/><circle cx="8.300" cy="14.800" r="1.400"/></g></svg>'), atras: svg('<path d="M15 5l-7 7 7 7"/>'), abajo: svg('<path d="M5 8l5 5 5-5"/>', 20), ok: svg('<path d="M3 8.500l3.500 3.500L13 5"/>', 16), luna: crudo('<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M20 4a11.500 11.500 0 1 0 6 16A10 10 0 0 1 20 4z" fill="#ffcc00"/></svg>'), compartir: svg('<path d="M12 15V4M8 7.500L12 3.500l4 4M6 12v7h12v-7"/>'), instalar: svg('<path d="M12 4v11M8 11.500l4 4 4-4M5 19.500h14"/>'), brillo: crudo('<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M11 4l2.200 6.800L20 13l-6.800 2.200L11 22l-2.200-6.800L2 13l6.800-2.200z" class="s2"/><path d="M20.500 2l1 3 3 1-3 1-1 3-1-3-3-1 3-1z" fill="#ffcc00" stroke="#8f1d46" stroke-width=".8"/></svg>'), aviso: svg('<path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 22h4"/>') };
 const PE = 'M12 2.500l2.900 6.100 6.600.900-4.800 4.600 1.200 6.600L12 17.500l-5.900 3.200 1.200-6.600L2.500 9.500l6.600-.900z';
 const estrella = si => crudo(`<svg viewBox="0 0 24 24" aria-hidden="true"><path class="${si ? 'si' : 'no'}" d="${PE}"/></svg>`);
 const estrellas = (n, c = '') => h`<span class="est ${c}" role="img" aria-label="${n} de 5">${[1, 2, 3, 4, 5].map(i => estrella(i <= n))}</span>`;
@@ -154,7 +180,7 @@ function sofa(ps, huecos = 0, desc = '') {
     const x = x0 + i * paso, mas = i === 5 && ps.length > 6, p = ps[i], r = crudo(`x="${x - lado / 2}" y="${86 - lado}" width="${lado}" height="${lado}" rx="13"`);
     return h`<g transform="rotate(${giro[i]} ${x} 62)">${p ? h`<rect ${r} class="${mas ? 'c11' : col(p)}"/><text x="${x}" y="${93 - lado / 2}" text-anchor="middle" font-weight="700" font-size="20" fill="#002b66">${mas ? '+' + (ps.length - 5) : inicial(p.nombre)}</text>` : h`<rect ${r} fill="none" stroke="#fff" stroke-width="2.500" stroke-dasharray="5 5"/>`}</g>`;
   });
-  return h`<svg class="sofa" viewBox="0 0 350 128" ${desc ? h`role="img" aria-label="${desc}"` : h`aria-hidden="true"`}><rect x="34" y="14" width="282" height="90" rx="26" fill="#b8376a"/>${c}<rect x="30" y="84" width="290" height="36" rx="12" fill="#d14d80"/><rect x="8" y="50" width="38" height="72" rx="18" fill="#e06a97"/><rect x="304" y="50" width="38" height="72" rx="18" fill="#e06a97"/><path d="M26 120h10v8H26zM314 120h10v8h-10z" fill="#ffcc00"/></svg>`;
+  return h`<svg class="sofa" viewBox="0 0 350 128" ${desc ? h`role="img" aria-label="${desc}"` : h`aria-hidden="true"`}><rect x="34" y="14" width="282" height="90" rx="26" class="s1"/>${c}<rect x="30" y="84" width="290" height="36" rx="12" class="s2"/><rect x="8" y="50" width="38" height="72" rx="18" class="s3"/><rect x="304" y="50" width="38" height="72" rx="18" class="s3"/><path d="M26 120h10v8H26zM314 120h10v8h-10z" fill="#ffcc00"/></svg>`;
 }
 const CARTEL = /^\/[A-Za-z0-9]{10,40}\.(jpg|png)$/;
 function cartel(t, c = '') {
@@ -179,7 +205,7 @@ const quienes = (l, t) => D(l).personas.filter(p => (opi(l, t.id, p.id) || {}).v
 const ESTADOS = [['pendiente', 'Pendiente'], ['viendo', 'Viendo'], ['vista', 'Vista']];
 
 /* ---------- Avisos y ventanas ---------- */
-let tt; function toast(s) { const t = $('#toast'); t.textContent = s; clearTimeout(tt); tt = setTimeout(() => { t.textContent = ''; }, 4500); }
+let tt; function toast(s) { const t = $('#toast'); t.textContent = s; clearTimeout(tt); tt = setTimeout(() => { t.textContent = ''; }, 3000); }
 function confirmar(titulo, texto, si) {
   return new Promise(ok => {
     const d = $('#dlg'); d.innerHTML = h`<form method="dialog"><h2>${titulo}</h2><p>${texto}</p><div class="dos"><button class="btn s" value="no">Cancelar</button><button class="btn" value="si">${si}</button></div></form>`.s;
@@ -193,8 +219,12 @@ const enlaceLista = l => WEB + '#l=' + l.codigo + '.' + l.clave;
 
 /* ---------- Piezas comunes ---------- */
 const cab = (t, a) => h`<header class="cab sola"><button class="ico" data-a="volver" data-v="${a || 'lista'}" aria-label="Volver">${I.atras}</button><h1 tabindex="-1">${t}</h1></header>`;
-const pie = () => h`<footer class="pie"><nav aria-label="Ayuda"><a href="https://appsis360.com/apps/sofaclub360/manual/" target="_blank" rel="noopener">Manual</a><button data-a="ir" data-v="recorrido">Recorrido</button><button data-a="ir" data-v="instalar">Instalar</button><a href="https://appsis360.com/privacidad#sofaclub360" target="_blank" rel="noopener" data-privacidad360>Privacidad</a></nav><div>SofaClub360 v${VERSION}, ${FECHA}</div><div>Generated by GpM1978 · <a href="https://appsis360.com" target="_blank" rel="noopener">appsis360.com</a></div></footer>`;
+const pie = () => h`<footer class="pie"><nav aria-label="Ayuda"><a href="https://appsis360.com/apps/sofaclub360/manual/" target="_blank" rel="noopener">Manual</a><button data-a="ir" data-v="recorrido">Recorrido</button><button data-a="ir" data-v="instalar">Instalar</button><button data-a="ir" data-v="recomendar">Compartir</button><button data-colores360>Colores</button><a href="https://appsis360.com/privacidad#sofaclub360" target="_blank" rel="noopener" data-privacidad360>Privacidad</a></nav><div>SofaClub360 v${VERSION}, ${FECHA}</div><div>Generated by GpM1978 · <a href="https://appsis360.com" target="_blank" rel="noopener">appsis360.com</a></div></footer>`;
 const chip = (t, on, a, v, x) => h`<button type="button" class="chip" aria-pressed="${on ? 'true' : 'false'}" data-a="${a}" data-v="${v}" data-x="${x ?? ''}">${t}</button>`;
+const WA = t => 'https://wa.me/?text=' + encodeURIComponent(t);
+const qr = (t, d) => { try { const q = qrcode(0, 'M'); q.addData(t); q.make(); const n = q.getModuleCount(); let p = ''; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) p += 'M' + x + ' ' + y + 'h1v1h-1z'; return h`<svg class="qr" viewBox="-3 -3 ${n + 6} ${n + 6}" role="img" aria-label="${d}" shape-rendering="crispEdges"><rect x="-3" y="-3" width="${n + 6}" height="${n + 6}" fill="#fff"/><path fill="#002b66" d="${p}"/></svg>`; } catch (e) { return ''; } };
+const marca = () => h`<div class="marca"><img src="logo.svg" alt="" width="30" height="30"><span>SofaClub360</span><button class="ico" data-colores360 aria-label="Elegir colores">${I.colores}</button><button class="ico" data-a="ir" data-v="recomendar" aria-label="Compartir la app">${I.compartir}</button>${!instalada() && h`<button class="ico" data-a="instalarya" aria-label="Instalar la app">${I.instalar}</button>`}</div>`;
+const T_APP = 'Con SofaClub360 apuntamos las series y pelis que queremos ver, cada uno les pone nota y nos propone qué ver esta noche. Es gratis y sin cuentas: ', T_LISTA = 'Siéntate en mi sofá: aquí apuntamos las series y pelis que queremos ver. Ábrelo, pon tu nombre y listo: ', T_RK = 'Mi ranking de series y pelis: ';
 const tmdb = () => h`<div class="tmdb"><img src="tmdb.svg" alt="Logotipo de TMDB" width="44" height="44"><p>Este producto usa la API de TMDB, pero TMDB no lo respalda ni lo certifica.</p></div>`;
 const pegar = () => h`<form data-f="pegar" class="campo"><label for="enl">¿Ya tienes una lista? Pega su enlace</label><div class="lin"><input id="enl" name="enl" type="text" inputmode="url" autocomplete="off" placeholder="sofaclub360.appsis360.com/#l=…"><button class="mini">Abrir</button></div></form>`;
 
@@ -202,7 +232,7 @@ const pegar = () => h`<form data-f="pegar" class="campo"><label for="enl">¿Ya t
 let P = { v: 'lista' }, B = {}, N = null, Q = { q: '', tipo: 'todo', res: null, err: '', n: 0 }, AM = null, porAnadir = null, aviso = null;
 const V = {};
 
-V.inicio = () => h`<header class="cab"><div class="alto"><h1 tabindex="-1">SofaClub360</h1></div><p>Las series y pelis de tu gente, en una sola lista. Sin cuentas.</p>${sofa([], 4)}</header><main>
+V.inicio = () => h`<header class="cab"><div class="alto lg"><img src="logo.svg" alt="" width="56" height="56"><h1 tabindex="-1">SofaClub360</h1></div><p>Las series y pelis de tu gente, en una sola lista. Sin cuentas.</p>${sofa([], 4)}</header><main>
   ${porAnadir && h`<div class="tar av"><p>Crea tu lista y guardaremos en ella <b>${porAnadir.titulo}</b>.</p></div>`}
   <form data-f="crear"><div class="campo"><label for="nom">¿Cómo te llamas?</label><input id="nom" name="nom" type="text" maxlength="30" required autocomplete="given-name" placeholder="Tu nombre o apodo" value="${B.nom ?? E.nombre}"></div>
   ${E.listas.some(l => !l.ejemplo) && h`<div class="campo"><label for="lis">Nombre de la lista</label><input id="lis" name="lis" type="text" maxlength="40" required placeholder="Por ejemplo, Amigos" value="${B.lis ?? ''}"></div>`}
@@ -234,10 +264,11 @@ V.lista = () => {
   const e = P.tab || 'pendiente', ts = d.titulos.filter(t => t.estado === e).sort((a, b) => String(b.creado).localeCompare(String(a.creado)));
   const nv = e === 'viendo' ? nuevas(l) : [], hayOtras = d.titulos.length;
   const vacio = { pendiente: ['Nada pendiente', 'Busca una serie o película que queráis ver y aparecerá aquí.'], viendo: ['Ninguna serie a medias', 'Cuando marques el primer capítulo de una serie, aparecerá aquí.'], vista: ['Aún no hay nada visto', 'Añade algo que ya hayas visto y ponle nota: así empieza tu ranking.'] }[e];
-  return h`<header class="cab"><div class="fila"><button class="nomlista" data-a="ir" data-v="listas" aria-label="${d.nombre}. Cambiar de lista"><h1 tabindex="-1">${d.nombre}</h1>${I.abajo}</button><button class="mini" data-a="${l.ejemplo ? 'noejemplo' : 'ir'}" data-v="compartir">Invitar</button></div>${sofa(d.personas, d.personas.length < 2 ? 2 : 0, 'En el sofá: ' + juntar(d.personas.map(p => p.nombre)))}</header><main>
+  return h`<header class="cab">${marca()}<div class="fila"><button class="nomlista" data-a="ir" data-v="listas" aria-label="${d.nombre}. Cambiar de lista"><h1 tabindex="-1">${d.nombre}</h1>${I.abajo}</button><button class="mini" data-a="${l.ejemplo ? 'noejemplo' : 'ir'}" data-v="compartir">Invitar</button></div>${sofa(d.personas, d.personas.length < 2 ? 2 : 0, 'En el sofá: ' + juntar(d.personas.map(p => p.nombre)))}</header><main>
   ${l.ejemplo && h`<div class="tar av"><p><b>Esto es un ejemplo.</b> Toca lo que quieras: los títulos y las personas son inventados y nada sale de tu dispositivo.</p><button class="btn" data-a="finejemplo">Crear mi lista de verdad</button></div>`}
   <div class="tar av" id="linea" ${enLinea ? h`hidden` : ''}><p>Sin conexión. Puedes seguir: tus cambios se enviarán al volver.</p></div>
-  ${e === 'pendiente' && ts.length > 0 && h`<button class="ban noche" data-a="noche"><span><b>¿Qué vemos esta noche?</b>${d.personas.length > 1 ? 'Elijo una que no haya visto nadie' : 'Elijo una de tus pendientes'}</span>${I.luna}</button>`}
+  ${e === 'pendiente' && crudo(window.saludo360 ? window.saludo360() : '')}
+  ${e === 'pendiente' && h`<div class="duo"><button class="ban noche" data-a="noche">${I.luna}<b>¿Qué vemos esta noche?</b></button><button class="ban des" data-a="ir" data-v="descubrir">${I.brillo}<b>Descubrir algo nuevo</b></button></div>`}
   ${nv.map(x => h`<button class="tar av fil ban" data-a="ver" data-v="${x.t.id}"><span>${I.aviso}</span><span><strong>Temporada nueva.</strong> Ya está la ${x.n} de «${x.t.titulo}».</span></button>`)}
   ${e === 'vista' && hayOtras && banRk()}
   <div class="tabs" role="group" aria-label="Estado">${ESTADOS.map(([k, n]) => h`<button aria-pressed="${k === e ? 'true' : 'false'}" data-a="tab" data-v="${k}">${n} ${d.titulos.filter(t => t.estado === k).length}</button>`)}</div>
@@ -256,12 +287,12 @@ V.invitado = () => P.cargando ? h`${cab('Abriendo la lista…', 'lista')}<main><
 
 V.listas = () => h`${cab('Mis listas')}<main>${E.listas.length > 0 && banRk()}<ul class="lista">${E.listas.map(l => { const d = D(l), n = d.titulos.filter(t => t.estado === 'pendiente').length; return h`<li><button class="it" data-a="abrir" data-v="${l.codigo}"><span class="d"><b>${d.nombre || l.nombre}</b><span>${l.perdida ? 'El enlace ya no funciona' : l.ejemplo ? 'Ejemplo' : n + (n === 1 ? ' pendiente' : ' pendientes')}</span></span><span class="cojs">${d.personas.slice(0, 5).map(p => coj(p, 'p'))}</span></button></li>`; })}</ul>
   <button class="btn" data-a="ir" data-v="inicio">Crear otra lista</button>${pegar()}<p class="nota">Tus listas se recuerdan en este dispositivo. Para abrirlas en otro, usa el enlace de cada una.</p>
-  <button class="btn s" data-a="recomendar">Recomendar SofaClub360</button>${tmdb()}</main>${pie()}`;
+  <button class="btn s" data-a="ir" data-v="recomendar">Compartir la app</button>${tmdb()}</main>${pie()}`;
 
 V.buscar = () => { const l = L(); return h`${cab('Añadir a ' + D(l).nombre)}<main>
   <form data-f="buscar"><div class="campo"><label for="q">Título de la serie o película</label><div class="lin"><input id="q" name="q" type="search" maxlength="80" autocomplete="off" enterkeyhint="search" value="${Q.q}" placeholder="Escribe al menos 2 letras"><button class="mini">Buscar</button></div></div></form>
   <div class="chips" role="group" aria-label="Tipo">${[['todo', 'Todo'], ['serie', 'Series'], ['peli', 'Películas']].map(x => chip(x[1], Q.tipo === x[0], 'qtipo', x[0]))}</div>
-  ${l.ejemplo && h`<p class="nota">En el ejemplo solo hay títulos inventados. Prueba con «faro» o «casa».</p>`}<div id="res">${resultados()}</div><p class="nota">¿No aparece? Prueba con el título original o <button class="txt" data-a="amano">apúntala a mano</button></p>${tmdb()}</main>${pie()}`; };
+  ${l.ejemplo && h`<p class="nota">En el ejemplo solo hay títulos inventados. Prueba con «faro» o «casa».</p>`}<div id="res">${resultados()}</div>${!Q.res && !Q.carga && h`<button class="ban des" data-a="ir" data-v="descubrir"><span><b>¿Sin ideas?</b>Mira propuestas para ti, novedades y premios</span>${I.brillo}</button>`}<p class="nota">¿No aparece? Prueba con el título original o <button class="txt" data-a="amano">apúntala a mano</button></p>${tmdb()}</main>${pie()}`; };
 function resultados() {
   const l = L(); if (Q.err) return h`<div class="tar av"><p>${Q.err}</p></div>`; if (Q.carga) return h`<p class="nota">Buscando…</p>`; if (!Q.res) return '';
   if (!Q.res.length) return h`<div class="tar"><p>No hay resultados para «${Q.q}».</p></div>`;
@@ -282,7 +313,7 @@ V.titulo = () => {
   const l = L(), t = l && tit(l, P.id); if (!t) return h`${cab('No está')}<main><div class="tar"><p>Alguien ha quitado este título de la lista.</p></div><button class="btn" data-a="ir" data-v="lista">Volver a la lista</button></main>${pie()}`;
   const d = D(l), f = ficha(l, t), mia = opi(l, t.id, l.persona), m = media(l, t), ops = d.personas.map(p => opinion(l, t, p)).filter(Boolean), faltan = d.personas.filter(p => { const o = opi(l, t.id, p.id); return !o || !o.visto; }), he = mia && (mia.visto || mia.nota);
   const an = d.personas.find(p => p.id === t.anadio);
-  return h`${cab(t.titulo)}<main><div class="fic">${cartel(t, 'g')}<div><p>${meta(t)}</p>${f && f.sinopsis && h`<p class="nota peq">${f.sinopsis}</p>`}${PLAT(f).length > 0 && h`<p class="nota peq">En España: ${PLAT(f).slice(0, 4).join(', ')}${!l.ejemplo && h` <span class="min">(datos de JustWatch)</span>`}</p>`}<p class="nota peq">${t.recomienda ? 'La recomienda ' + t.recomienda : an && d.personas.length > 1 ? 'La añadió ' + an.nombre : ''}</p></div></div>
+  return h`${cab(t.titulo)}<main><div class="fic">${cartel(t, 'g')}<div><p>${meta(t)}${f && f.media && h`. El público de TMDB le da un ${coma(f.media)} de 10`}</p>${f && f.sinopsis && h`<p class="nota peq">${f.sinopsis}</p>`}${PLAT(f).length > 0 && h`<p class="nota peq">En España: ${PLAT(f).slice(0, 4).join(', ')}${!l.ejemplo && h` <span class="min">(datos de JustWatch)</span>`}</p>`}<p class="nota peq">${t.recomienda ? 'La recomienda ' + t.recomienda : an && d.personas.length > 1 ? 'La añadió ' + an.nombre : ''}</p></div></div>
   <div class="tabs" role="group" aria-label="Estado para toda la lista">${ESTADOS.map(([k, n]) => h`<button aria-pressed="${k === t.estado ? 'true' : 'false'}" data-a="estado" data-v="${k}">${n}</button>`)}</div>
   ${t.tipo === 'serie' && serie(l, t, f, mia)}
   ${m > 0 && h`<div class="media"><span>${d.personas.length > 1 ? 'Media del sofá' : 'Tu nota'}</span><span class="tit">${coma(m)} de 5</span></div>`}
@@ -307,6 +338,34 @@ V.opinar = () => { const l = L(), t = l && tit(l, P.id); if (!t) return V.titulo
   <div class="campo"><label for="co">Comentario (opcional)</label><textarea id="co" name="comentario" maxlength="1000" placeholder="Lo verá la gente de esta lista">${B.comentario ?? ''}</textarea>${E.ranking && E.ranking.comentarios && E.ranking.listas.includes(l.codigo) && h`<p class="min">También saldrá en el ranking que compartes.</p>`}</div>
   ${t.estado !== 'vista' && h`<label class="chk"><input type="checkbox" name="pasar" ${B.pasar ? h`checked` : ''}>${D(l).personas.length > 1 ? 'Pasarla a Vista para toda la lista' : 'Pasarla a Vista'}</label>`}
   <button class="btn">Guardar mi opinión</button></form>${opi(l, t.id, l.persona) && (opi(l, t.id, l.persona).visto || opi(l, t.id, l.persona).nota) && h`<button class="txt" data-a="borraropi">Borrar mi opinión</button>`}</main>${pie()}`; };
+
+/* ---------- Descubrir: para ti, novedades y premios ---------- */
+const QUE = [['cines', 'En cines'], ['plataformas', 'En plataformas'], ['valoradas', 'Las mejor valoradas']];
+let DL = []; // lo que se ve ahora, para saber qué se añade
+function filaDes(l, r, i, razon, no) {
+  const ya = D(l).titulos.find(t => t.tipo === r.tipo && t.tmdb === r.tmdb);
+  return h`<li class="it">${cartel(r, 'm')}<div class="d"><b>${r.titulo}</b><span>${[r.tipo === 'serie' ? 'Serie' : 'Película', r.anio].filter(Boolean).join(', ')}${r.media && h`. TMDB: ${coma(r.media)} de 10`}</span>${razon && h`<span class="r">${razon}</span>`}${r.sinopsis && h`<span class="sin">${corta(r.sinopsis)}</span>`}<span class="bots">${ya ? h`<button class="txt" data-a="ver" data-v="${ya.id}">Ya está en ${ESTADOS.find(e => e[0] === ya.estado)[1]}</button>` : h`<button class="mini" data-a="dmas" data-v="${i}" aria-label="Añadir ${r.titulo} a Pendiente">Añadir</button>${no && h`<button class="txt" data-a="dno" data-v="${i}" aria-label="No me interesa ${r.titulo}">No me interesa</button>`}`}</span></div></li>`;
+}
+V.descubrir = () => {
+  const l = L(), t = P.t || 'ti', que = P.q || 'cines'; let c; DL = [];
+  if (t === 'ti') {
+    const p = propuestas(l); DL = p.lista.map(a => a.r);
+    c = p.lista.length ? h`<p class="nota">Según tus notas y las series que sigues. Se calcula en tu dispositivo.</p><ul class="lista">${p.lista.map((a, i) => filaDes(l, a.r, i, (a.por.estado === 'viendo' ? 'Porque sigues «' : 'Porque te gustó «') + a.por.titulo + '»', true))}</ul>`
+      : p.falta ? h`<p class="nota">${enLinea ? 'Buscando propuestas…' : 'Sin conexión: las propuestas aparecerán al volver.'}</p>`
+      : h`<div class="tar"><h2>${p.hay ? 'Nada nuevo por ahora' : 'Todavía no te conozco'}</h2><p class="nota">${p.hay ? 'Pon nota a algo más y tendré de dónde tirar.' : 'Pon 4 o 5 estrellas a algo que te haya gustado, o empieza una serie, y aquí saldrán títulos parecidos.'}</p><button class="btn" data-a="ir" data-v="buscar">Añadir algo que he visto</button><button class="btn s" data-a="dtab" data-v="nov">Ver novedades</button></div>`;
+  } else if (t === 'nov') {
+    const d = novedades(l, que); DL = d ? d.resultados.filter(r => latino(r.titulo)) : [];
+    c = h`<div class="chips" role="group" aria-label="Novedades">${QUE.map(x => chip(x[1], que === x[0], 'dque', x[0]))}</div><p class="nota">${{ cines: 'En cines de España, o a punto de llegar.', plataformas: 'Títulos recientes que ya se ven en plataformas de España. Datos de JustWatch.', valoradas: 'De los dos últimos años y en plataformas de España, según el público de TMDB.' }[que]}</p>${d ? DL.length ? h`<ul class="lista">${DL.map((r, i) => filaDes(l, r, i))}</ul>` : h`<div class="tar"><p>No hay nada que enseñar ahora mismo.</p></div>` : h`<p class="nota">${enLinea ? 'Cargando…' : 'Sin conexión: aparecerán al volver.'}</p>`}`;
+  } else {
+    const g = (l.ejemplo ? EJ.premios : window.PREMIOS360 || { galas: [] }).galas; DL = g.flatMap(x => x.t); let n = 0;
+    c = g.map(x => h`<section class="gala"><h2>${x.nombre}</h2><p class="nota peq">${x.fecha}</p><ul class="lista">${x.t.map(r => filaDes(l, r, n++, r.premio))}</ul></section>`);
+  }
+  return h`${cab('Descubrir')}<main><div class="tabs" role="group" aria-label="Qué enseñar">${[['ti', 'Para ti'], ['nov', 'Novedades'], ['pre', 'Premios']].map(([k, x]) => h`<button aria-pressed="${k === t ? 'true' : 'false'}" data-a="dtab" data-v="${k}">${x}</button>`)}</div>${c}${tmdb()}</main>${pie()}`;
+};
+
+/* ---------- Compartir la app ---------- */
+V.recomendar = () => h`${cab('Compartir la app', E.listas.length ? 'lista' : 'inicio')}<main><div class="tar cen"><img class="logog" src="logo.svg" alt="Logo de SofaClub360" width="88" height="88"><h2>SofaClub360</h2><p class="nota">Las series y pelis de tu gente, en una sola lista. Gratis y sin cuentas.</p>${qr(WEB, 'Código QR de sofaclub360.appsis360.com')}<p class="min">Que lo escaneen con la cámara, o mándalo:</p><a class="btn" href="${WA(T_APP + WEB)}" target="_blank" rel="noopener">Enviar por WhatsApp</a>${navigator.share && h`<button class="btn s" data-a="recomendar">Enviar de otra forma</button>`}<button class="btn s" data-a="copapp">Copiar el enlace</button></div>
+  <p class="nota">Con esto se abre la app, sin tus listas.${L() && !L().ejemplo ? ' Para que alguien entre en tu lista, usa Invitar.' : ''}</p>${L() && !L().ejemplo && !L().perdida && h`<button class="btn s" data-a="ir" data-v="compartir">Invitar a ${D(L()).nombre}</button>`}</main>${pie()}`;
 
 /* ---------- ¿Qué vemos esta noche? ---------- */
 function candidatas(l) {
@@ -342,7 +401,7 @@ V.compranking = () => {
   return h`${cab('Compartir mi ranking', 'ranking')}<main><label class="chk"><input type="checkbox" data-c="com" ${B.com ? h`checked` : ''}><span><b>Incluir mis comentarios</b><br><span class="nota peq">Si lo quitas, solo se ven las notas</span></span></label>
   ${ls.length > 1 && h`<div class="campo"><span class="et">¿De qué listas?</span><div class="chips" role="group" aria-label="Listas">${ls.map(l => chip(D(l).nombre, B.listas.includes(l.codigo), 'rkl', l.codigo))}</div></div>`}
   ${r[0] && h`<div class="campo"><span class="et">Así se verá</span><ol class="lista">${filaRk(r[0], 0, '', B.com)}</ol></div>`}
-  ${ej ? h`<div class="tar av"><p>En el ejemplo no se crean enlaces. Con tu lista de verdad podrás mandarlo a quien quieras.</p></div><button class="btn" data-a="finejemplo">Crear mi lista de verdad</button>` : E.ranking ? h`<div class="tar"><h2>Tu enlace</h2><div class="enl">${enlaceRk().slice(8)}</div><button class="btn" data-a="envrk">Enviar</button><button class="btn s" data-a="coprk">Copiar</button></div>` : h`<button class="btn" data-a="crearrk" ${P.ocup ? h`disabled` : ''}>Crear el enlace</button>`}
+  ${ej ? h`<div class="tar av"><p>En el ejemplo no se crean enlaces. Con tu lista de verdad podrás mandarlo a quien quieras.</p></div><button class="btn" data-a="finejemplo">Crear mi lista de verdad</button>` : E.ranking ? h`<div class="tar"><h2>Tu enlace</h2><div class="enl">${enlaceRk().slice(8)}</div><a class="btn" href="${WA(T_RK + enlaceRk())}" target="_blank" rel="noopener">Enviar por WhatsApp</a><div class="dos">${navigator.share && h`<button class="btn s" data-a="envrk">Otra forma</button>`}<button class="btn s" data-a="coprk">Copiar</button></div></div>` : h`<button class="btn" data-a="crearrk" ${P.ocup ? h`disabled` : ''}>Crear el enlace</button>`}
   <div class="tar"><p><b>Quien lo abra solo puede mirar.</b> Ve tu nombre, tus notas y los comentarios si los incluyes. No ve tus listas ni lo que opinan los demás.</p></div>
   ${E.ranking && h`<p class="nota peq">El enlace se actualiza solo cuando valoras algo nuevo.</p><button class="txt" data-a="finrk">Dejar de compartir</button>`}</main>${pie()}`;
 };
@@ -353,7 +412,7 @@ V.amigo = () => !AM ? h`${cab('Abriendo el ranking…')}<main><p class="nota">Un
 
 /* ---------- Compartir y ajustes de la lista ---------- */
 V.compartir = () => { const l = L(), d = D(l), y = yo(l) || {}; return h`${cab('Invitar a ' + d.nombre)}<main>
-  <div class="tar"><h2>Enlace de la lista</h2><div class="enl">${enlaceLista(l).slice(8)}</div><button class="btn" data-a="envl">Enviar el enlace</button><button class="btn s" data-a="copl">Copiar</button></div>
+  <div class="tar"><h2>Enlace de la lista</h2><div class="enl">${enlaceLista(l).slice(8)}</div><a class="btn" href="${WA(T_LISTA + enlaceLista(l))}" target="_blank" rel="noopener">Enviar por WhatsApp</a><div class="dos">${navigator.share && h`<button class="btn s" data-a="envl">Otra forma</button>`}<button class="btn s" data-a="copl">Copiar</button></div><details><summary>Enseñar un código QR</summary>${qr(enlaceLista(l), 'Código QR del enlace de la lista')}<p class="min cen">Quien lo escanee entra en la lista.</p></details></div>
   <div class="tar av"><p><b>Quien tenga el enlace puede ver y cambiar la lista.</b> Mándalo solo a tu gente.</p></div>
   <div class="tar"><h2>En el sofá</h2>${d.personas.map(p => h`<div class="pf">${coj(p)}<b class="x">${p.nombre}${p.id === l.persona ? ' (tú)' : ''}</b>${p.id !== l.persona && h`<button class="txt" data-a="echar" data-v="${p.id}" aria-label="Quitar a ${p.nombre}">Quitar</button>`}</div>`)}</div>
   <form data-f="ajustes" class="tar"><h2>Ajustes</h2><div class="campo"><label for="an">Nombre de la lista</label><input id="an" name="lis" type="text" maxlength="40" required value="${B.lis ?? d.nombre}"></div><div class="campo"><label for="ay">Tu nombre</label><input id="ay" name="nom" type="text" maxlength="30" required value="${B.nom ?? y.nombre ?? ''}"></div>
@@ -379,7 +438,7 @@ V.recorrido = () => { const i = P.i || 0, c = k => cartel({ arte: k }, 'm'), R =
   return h`<div class="rec"><button class="sal" data-a="finrec">Saltar</button><div class="dib">${r[2]()}</div></div><main class="mrec"><div class="pts" role="img" aria-label="Paso ${i + 1} de 5">${R.map((_, j) => h`<i class="${j === i ? 'on' : ''}"></i>`)}</div><h1 tabindex="-1">${r[0]}</h1><p>${r[1]}</p><div class="dos">${i > 0 && h`<button class="btn s" data-a="paso" data-v="${i - 1}">Anterior</button>`}<button class="btn" data-a="${i < 4 ? 'paso' : 'finrec'}" data-v="${i + 1}">${i < 4 ? 'Siguiente' : 'Empezar'}</button></div></main>${pie()}`; };
 
 /* ---------- Pintar y navegar ---------- */
-const SIN_LISTA = new Set(['inicio', 'listas', 'recorrido', 'instalar', 'amigo', 'invitado', 'ranking']), FORM = new Set(['inicio', 'anadir', 'opinar', 'compartir', 'buscar', 'invitado', 'recorrido', 'instalar', 'compranking']);
+const SIN_LISTA = new Set(['inicio', 'listas', 'recorrido', 'instalar', 'amigo', 'invitado', 'ranking', 'recomendar']), FORM = new Set(['inicio', 'anadir', 'opinar', 'compartir', 'buscar', 'invitado', 'recorrido', 'instalar', 'compranking']);
 function pintar(foco) {
   const a = document.activeElement, m = a && a.dataset && a.dataset.a ? [a.dataset.a, a.dataset.v, a.dataset.x] : null, idf = a && a.id;
   if (!V[P.v] || (!L() && !SIN_LISTA.has(P.v) && P.v !== 'lista') || (P.v === 'anadir' && !P.r) || (P.v === 'compranking' && !B.listas)) P = { v: 'lista' };
@@ -393,6 +452,9 @@ function refrescar() { // cambios que llegan de fuera: nunca pisa lo que se est�
 }
 function ir(v, extra, sustituir) { P = Object.assign({ v }, extra); history[sustituir ? 'replaceState' : 'pushState']({ p: P, d: sustituir ? (history.state || {}).d || 0 : ((history.state || {}).d || 0) + 1 }, '', location.pathname); pintar(true); }
 addEventListener('popstate', e => { if ($('#dlg').open) $('#dlg').close('no'); if (leerEnlace()) return; B = {}; P = (e.state && e.state.p) || { v: 'lista' }; if (P.v === 'opinar') borradorOpinion(); if (P.v === 'noche') N = N || null; pintar(true); });
+const guardaP = () => history.replaceState({ p: P, d: (history.state || {}).d || 0 }, '');
+const RUTAS = { descubrir: ['descubrir'], novedades: ['descubrir', { t: 'nov' }], premios: ['descubrir', { t: 'pre' }], noche: ['noche'], ranking: ['ranking'], buscar: ['buscar'] };
+function ruta(r) { if (!Object.hasOwn(RUTAS, r)) return false; if (!L() || L().perdida || !yo(L())) return false; if (r === 'noche') N = null; B = {}; ir(...RUTAS[r]); return true; }
 function volver(a) { if (((history.state || {}).d || 0) > 0) history.back(); else ir(a, null, true); }
 function borradorOpinion() { const l = L(), o = (l && opi(l, P.id, l.persona)) || {}, t = l && tit(l, P.id); B = { nota: o.nota || 0, fecha: o.fecha ?? (o.visto ? '' : hoy()), donde: o.donde, plataforma: o.plataforma, comentario: o.comentario, pasar: !!t && (D(l).personas.length === 1 || D(l).personas.every(p => p.id === l.persona || (opi(l, t.id, p.id) || {}).visto)) }; }
 
@@ -435,7 +497,11 @@ const A = {
   noejemplo: () => toast('En el ejemplo no se puede invitar. Crea tu lista para mandar el enlace.'),
   finejemplo: () => { E.listas = E.listas.filter(l => !l.ejemplo); localStorage.removeItem('sc360:l:ejemplo'); E.actual = E.listas[0] ? E.listas[0].codigo : null; guardar(); ir('inicio', null, true); },
   promono: () => { E.promoNo = true; guardar(); pintar(); },
-  recomendar: () => enviar('Con SofaClub360 apuntamos las series y pelis que queremos ver. Es gratis y sin cuentas:', WEB),
+  recomendar: () => enviar(T_APP.trim(), WEB), copapp: () => copiar(WEB),
+  instalarya: () => instalador ? A.instalar() : A.ir('instalar'),
+  dtab: v => { P.t = v; guardaP(); pintar(true); }, dque: v => { P.q = v; guardaP(); pintar(); },
+  dmas: i => { const l = L(), r = DL[i]; if (!r) return; const o = alta(l, r, 'pendiente'); cambiar(l, o); completar(l, o); toast('Apuntada en Pendiente'); pintar(); },
+  dno: i => { const r = DL[i]; if (!r) return; E.no = E.no.filter(x => x !== clave(r)).concat(clave(r)).slice(-400); guardar(); toast('No te la volveré a proponer'); pintar(); },
   soy: id => entrar(id),
   qtipo: v => { Q.tipo = v; if (Q.q.length > 1) buscar(); else pintar(); },
   elegir: i => { const l = L(), r = Q.res[i]; B = {}; ir('anadir', { r: { tipo: r.tipo, tmdb: r.tmdb, titulo: r.titulo, anio: r.anio, cartel: r.cartel, arte: r.arte, sinopsis: r.sinopsis } }); ficha(l, r); },
@@ -459,10 +525,10 @@ const A = {
   comprk: () => { const ls = listasRk().map(l => l.codigo), b = { com: E.ranking ? E.ranking.comentarios : false, listas: E.ranking ? ls.filter(c => E.ranking.listas.includes(c)) : ls }; if (!b.listas.length) b.listas = ls; B = b; ir('compranking'); B = b; },
   rkl: c => { const n = B.listas.includes(c) ? B.listas.filter(x => x !== c) : [...B.listas, c]; if (!n.length) return toast('Deja al menos una lista.'); B.listas = n; pintar(); cambiaRk(); },
   crearrk: async () => { const b = B; P.ocup = true; pintar(); const ls = datosRk(b), r = await rpc('sc360_ranking_crear', { p_nombre: nombreRk(b), p_listas: ls, p_comentarios: b.com }); P.ocup = false; if (r.error) toast(mensaje(r.error === 'enlace' ? 'servidor' : r.error)); else { E.ranking = { codigo: r.codigo, clave: r.clave, comentarios: b.com, listas: b.listas }; guardar(); } if (P.v === 'compranking') { B = b; pintar(); } },
-  envrk: () => enviar('Mi ranking de series y pelis:', enlaceRk()), coprk: () => copiar(enlaceRk()),
+  envrk: () => enviar(T_RK.trim(), enlaceRk()), coprk: () => copiar(enlaceRk()),
   finrk: async () => { const b = B; if (!await confirmar('¿Dejar de compartir?', 'El enlace dejará de funcionar para todos los que lo tengan.', 'Dejar de compartir')) return; const r = await rpc('sc360_ranking_borrar', { p_clave: E.ranking.clave }); if (r.error && r.error !== 'enlace') return toast(mensaje(r.error)); E.ranking = null; guardar(); B = b; pintar(); toast('Ya no se comparte'); },
   quiero: i => { const t = AM.titulos[i], r = { tipo: t.tipo === 'serie' ? 'serie' : 'peli', tmdb: t.tmdb, titulo: t.titulo, anio: t.anio, cartel: t.cartel, recomienda: AM.nombre }; const l = L(); if (!l || l.ejemplo) { porAnadir = r; if (l) A.finejemplo(); else { B = {}; ir('inicio'); } return; } const ya = D(l).titulos.find(x => r.tmdb ? x.tipo === r.tipo && x.tmdb === r.tmdb : x.titulo === r.titulo); if (ya) return toast('Ya la tienes en «' + D(l).nombre + '».'); cambiar(l, alta(l, r, 'pendiente', AM.nombre)); toast('Guardada en «' + D(l).nombre + '»'); },
-  envl: () => enviar('Siéntate en mi sofá: aquí apuntamos las series y pelis que queremos ver.', enlaceLista(L())), copl: () => copiar(enlaceLista(L())),
+  envl: () => enviar(T_LISTA.trim(), enlaceLista(L())), copl: () => copiar(enlaceLista(L())),
   echar: async id => { const l = L(), p = D(l).personas.find(x => x.id === id); if (await confirmar('¿Quitar a ' + p.nombre + '?', 'Se borran sus notas y comentarios. Si conserva el enlace, podrá volver a entrar: cámbialo si no quieres que entre.', 'Quitar')) { cambiar(l, { op: 'persona.quitar', id }); pintar(); } },
   cambiaenl: async () => { const l = L(); if (!await confirmar('¿Cambiar el enlace?', 'El enlace actual dejará de funcionar para todos, también en tus otros dispositivos. Tendrás que mandarles el nuevo.', 'Cambiar')) return; const r = await rpc('sc360_cambiar_enlace', { p_codigo: l.codigo, p_clave: l.clave }); if (r.error) return toast(mensaje(r.error)); l.clave = r.clave; guardar(); pintar(); toast('Enlace cambiado. Ya puedes mandar el nuevo.'); },
   salir: async c => { const l = E.listas.find(x => x.codigo === c); if (await confirmar('¿Quitar «' + (D(l).nombre || l.nombre) + '» de este dispositivo?', 'La lista sigue para los demás. Para volver a entrar necesitarás su enlace.', 'Quitar')) fuera(l); },
@@ -526,13 +592,14 @@ function completar(l, o, veces = 0) { // cuando llega la ficha, añade duración
 
 /* ---------- Eventos ---------- */
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-a]'); if (!b || b.disabled || !app.contains(b)) return; const f = Object.hasOwn(A, b.dataset.a) && A[b.dataset.a]; if (f) { e.preventDefault(); f(b.dataset.v, b.dataset.x); } });
+document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a.s360-l'); if (!a || !app.contains(a)) return; e.preventDefault(); ruta(a.getAttribute('href').slice(1)); });
 document.addEventListener('submit', e => { const f = e.target.dataset.f; if (!f || !Object.hasOwn(F, f)) return; e.preventDefault(); F[f](Object.fromEntries(new FormData(e.target)), e.submitter || e.target.querySelector('button:not([type=button])') || {}); });
 document.addEventListener('input', e => { const i = e.target; if (i.id === 'filtro') { const n = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), q = n(i.value); app.querySelectorAll('li[data-t]').forEach(x => { x.hidden = !n(x.dataset.t).includes(q); }); } else if (i.name === 'q') Q.q = i.value.trim(); else if (i.name && i.form && app.contains(i)) B[i.name] = i.type === 'checkbox' ? i.checked : i.value; });
 document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.c === 'com') { B.com = e.target.checked; pintar(); cambiaRk(); } });
 
 /* ---------- Arranque ---------- */
-cargar(); podarFichas(300);
-if (!leerEnlace()) { const s = history.state; if (!E.recorrido && !E.listas.length) P = { v: 'recorrido' }; else if (s && s.p && V[s.p.v]) { P = s.p; if (P.v === 'opinar') borradorOpinion(); if (P.v === 'invitado' || P.v === 'amigo') P = { v: 'lista' }; } history.replaceState({ p: P, d: (s && s.d) || 0 }, '', location.pathname); pintar(); E.listas.forEach(sinc); }
+cargar(); podarFichas(300); const ATAJO = new URLSearchParams(location.search).get('ir');
+if (!leerEnlace()) { const s = history.state; if (!E.recorrido && !E.listas.length) P = { v: 'recorrido' }; else if (s && s.p && V[s.p.v]) { P = s.p; if (P.v === 'opinar') borradorOpinion(); if (P.v === 'invitado' || P.v === 'amigo') P = { v: 'lista' }; } history.replaceState({ p: P, d: (s && s.d) || 0 }, '', location.pathname); if (!(ATAJO && ruta(ATAJO))) pintar(); E.listas.forEach(sinc); }
 if (navigator.storage && navigator.storage.persist && E.listas.length) navigator.storage.persist().catch(() => {});
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

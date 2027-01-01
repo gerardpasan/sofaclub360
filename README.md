@@ -10,13 +10,16 @@ Series y películas vistas y pendientes, en listas compartidas con tu gente. Gra
 - Listas compartidas por enlace secreto: se ven y se actualizan al momento en todos los dispositivos, y se pueden usar sin conexión.
 - Cada persona: nota de 1 a 5, comentario, fecha, dónde la vio y capítulos vistos.
 - «¿Qué vemos esta noche?»: propone algo pendiente que no haya visto nadie de los que están.
+- Descubrir: propuestas según tus notas (se calculan en el dispositivo), novedades en cines y plataformas, y premiadas.
 - Mi ranking: tus notas de todas tus listas. Se puede compartir con un enlace que solo deja mirar, con o sin comentarios.
 - Ejemplo con títulos y personas inventados, que nunca sale del dispositivo.
 
 ## Archivos
 
 - `index.html`, `app.css`, `app.js`: la app. `ejemplo.js`: datos de ejemplo. `sw.js`: uso sin conexión.
-- `aviso360.js`, `privacidad360.js`, `uso360.js`: piezas comunes de la familia 360.
+- `aviso360.js`, `colores360.js`, `privacidad360.js`, `uso360.js`: piezas comunes de la familia 360.
+- `saludos.js`, `saludo360.js`, `saludo360.css`: saludo del inicio. `qr.js`: códigos QR (qrcode-generator, licencia MIT).
+- `premios.js`: premiadas de Goya, Óscar y Emmy. **Se revisa a mano después de cada gala.**
 - `supabase.sql`: tablas y funciones `sc360_`. `sc360-tmdb-index.ts`: función del servidor que consulta TMDB.
 - `fuentes/`: Figtree y Bricolage Grotesque, con licencia OFL.
 
@@ -39,5 +42,6 @@ Este producto usa la API de TMDB, pero TMDB no lo respalda ni lo certifica. Los 
 
 ## Historial de versiones
 
+- **1.1.0** (01/01/2027): Descubrir (para ti, novedades y premios), saludos, compartir por WhatsApp y QR, paletas de colores, logo e instalar en la cabecera. El contador ya respeta `?nocontar=1`.
 - **1.0.1** (01/01/2027): resumen sin cortes y plataformas sin repetir.
 - **1.0.0** (01/01/2027): primera versión.

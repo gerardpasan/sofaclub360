@@ -11,7 +11,12 @@ window.EJEMPLO360 = (function () {
     croqueta: '<rect width="62" height="92" fill="#32215e"/><ellipse cx="31" cy="46" rx="15" ry="21" fill="#d98a3d" transform="rotate(24 31 46)"/><ellipse cx="31" cy="46" rx="28" ry="7" fill="none" stroke="#ffcc00" stroke-width="3.500" transform="rotate(-18 31 46)"/><circle cx="12" cy="16" r="2" fill="#fff"/><circle cx="50" cy="76" r="2" fill="#fff"/><circle cx="48" cy="14" r="3" fill="#ffa48a"/>',
     tren: '<rect width="62" height="92" fill="#ffcc00"/><rect x="13" y="28" width="36" height="42" rx="9" fill="#8f1d46"/><rect x="18" y="35" width="26" height="14" rx="3" fill="#fff"/><circle cx="21" cy="60" r="3.500" fill="#ffcc00"/><circle cx="41" cy="60" r="3.500" fill="#ffcc00"/><path d="M18 74l-6 12M44 74l6 12" stroke="#002b66" stroke-width="4"/>',
     baile: '<rect width="62" height="92" fill="#d14d80"/><circle cx="31" cy="30" r="15" fill="#fff"/><path d="M16 30h30M31 15v30M20 20q11 9 22 0M20 40q11-9 22 0" stroke="#8f1d46" stroke-width="2" fill="none"/><path d="M31 0v15" stroke="#002b66" stroke-width="2"/><path d="M0 92l20-26h22l20 26z" fill="#ffa48a"/>',
-    marte: '<rect width="62" height="92" fill="#ffa48a"/><path d="M0 92V58q31-16 62 0v34z" fill="#8f1d46"/><path d="M12 62V44h12v18zM34 60V34h14v26z" fill="#fff"/><path d="M38 40h6v6h-6zM15 49h6v5h-6z" fill="#002b66"/><circle cx="16" cy="18" r="7" fill="#ffe27a"/>'
+    marte: '<rect width="62" height="92" fill="#ffa48a"/><path d="M0 92V58q31-16 62 0v34z" fill="#8f1d46"/><path d="M12 62V44h12v18zM34 60V34h14v26z" fill="#fff"/><path d="M38 40h6v6h-6zM15 49h6v5h-6z" fill="#002b66"/><circle cx="16" cy="18" r="7" fill="#ffe27a"/>',
+    ola: '<rect width="62" height="92" fill="#ffe27a"/><circle cx="42" cy="24" r="10" fill="#ff8a6b"/><path d="M0 58q16-22 31-4t31-6v44H0z" fill="#1f6fa8"/><path d="M0 72q16-14 31 0t31 0v20H0z" fill="#7fd1c4"/>',
+    robot: '<rect width="62" height="92" fill="#b9c8ff"/><rect x="15" y="30" width="32" height="26" rx="7" fill="#002b66"/><circle cx="25" cy="42" r="4" fill="#ffcc00"/><circle cx="37" cy="42" r="4" fill="#ffcc00"/><path d="M31 30V18" stroke="#002b66" stroke-width="3"/><circle cx="31" cy="16" r="4" fill="#d14d80"/><rect x="19" y="60" width="24" height="32" rx="5" fill="#8f1d46"/>',
+    queso: '<rect width="62" height="92" fill="#8f1d46"/><path d="M8 62l40-26 8 26z" fill="#ffcc00"/><path d="M8 62h48v14H8z" fill="#ffe27a"/><circle cx="22" cy="69" r="3" fill="#d98a3d"/><circle cx="40" cy="68" r="4" fill="#d98a3d"/><circle cx="42" cy="53" r="3" fill="#d98a3d"/>',
+    nieve: '<rect width="62" height="92" fill="#1b4f72"/><path d="M0 92V66l16-20 14 18 12-12 20 22v18z" fill="#fff"/><path d="M31 12v18M23 16l16 10M39 16L23 26" stroke="#b9c8ff" stroke-width="2.500" stroke-linecap="round"/>',
+    globo: '<rect width="62" height="92" fill="#7fd1c4"/><path d="M31 14a18 20 0 0 1 18 20c0 12-12 18-14 26h-8c-2-8-14-14-14-26a18 20 0 0 1 18-20z" fill="#d14d80"/><path d="M31 14c-8 8-8 32-2 46h4c6-14 6-38-2-46z" fill="#ffcc00"/><rect x="25" y="66" width="12" height="9" rx="2" fill="#8f1d46"/>'
   };
   // Catálogo inventado: tmdb aquí es solo un número interno del ejemplo
   var cat = [
@@ -24,13 +29,19 @@ window.EJEMPLO360 = (function () {
     { tmdb: 7, tipo: 'peli', titulo: 'Planeta Croqueta', anio: 2023, arte: 'croqueta', duracion: 96, sinopsis: 'Una cocinera gana un viaje espacial y se lleva la receta de su abuela.', plataformas: ['Canal Patio'] },
     { tmdb: 8, tipo: 'peli', titulo: 'El último tren a Lerma', anio: 2020, arte: 'tren', duracion: 125, sinopsis: 'Ocho pasajeros, un revisor y una parada que no sale en el mapa.', plataformas: ['Nube TV'] },
     { tmdb: 9, tipo: 'serie', titulo: 'Las reinas del domingo', anio: 2022, arte: 'baile', duracion: 45, sinopsis: 'Cuatro amigas reabren la sala de baile donde se conocieron.', plataformas: ['Canal Patio'], t: [8] },
-    { tmdb: 10, tipo: 'serie', titulo: 'Barrio Marte', anio: 2025, arte: 'marte', duracion: 35, sinopsis: 'La primera comunidad de vecinos del planeta rojo también tiene derramas.', plataformas: ['Nube TV'], t: [8] }
+    { tmdb: 10, tipo: 'serie', titulo: 'Barrio Marte', anio: 2025, arte: 'marte', duracion: 35, sinopsis: 'La primera comunidad de vecinos del planeta rojo también tiene derramas.', plataformas: ['Nube TV'], t: [8] },
+    { tmdb: 11, tipo: 'peli', titulo: 'La última ola de Cadaval', anio: 2026, arte: 'ola', duracion: 104, media: 7.9, sinopsis: 'Un socorrista a punto de jubilarse espera la ola que lleva cuarenta años anunciando.', plataformas: ['Nube TV'] },
+    { tmdb: 12, tipo: 'serie', titulo: 'Mi compañero es un robot', anio: 2026, arte: 'robot', duracion: 28, media: 8.1, sinopsis: 'Comparten piso, nevera y una duda: quién de los dos baja la basura.', plataformas: ['Canal Patio'], t: [8] },
+    { tmdb: 13, tipo: 'peli', titulo: 'El queso del alcalde', anio: 2025, arte: 'queso', duracion: 93, media: 7.4, sinopsis: 'Desaparece el queso de la feria y todo el pueblo tiene coartada, menos uno.', plataformas: ['Canal Patio'] },
+    { tmdb: 14, tipo: 'serie', titulo: 'Refugio a 2.000 metros', anio: 2026, arte: 'nieve', duracion: 50, media: 8.4, sinopsis: 'Una nevada deja incomunicado un refugio con once personas y un secreto.', plataformas: ['Nube TV'], t: [6] },
+    { tmdb: 15, tipo: 'peli', titulo: 'Globo para dos', anio: 2026, arte: 'globo', duracion: 97, media: 7.2, sinopsis: 'Dos exnovios ganan el mismo viaje en globo. Nadie les avisó.', plataformas: ['Nube TV'] }
   ];
+  var extra = function (c) { return c.tmdb > 10; };
   function dia(menos) { return new Date(Date.now() - menos * 864e5).toISOString().slice(0, 10); }
   function ficha(tipo, id) {
     var c = cat.filter(function (x) { return x.tipo === tipo && x.tmdb === id; })[0];
     if (!c) return null;
-    return { tipo: c.tipo, tmdb: c.tmdb, titulo: c.titulo, anio: c.anio, arte: c.arte, sinopsis: c.sinopsis, duracion: c.duracion, plataformas: c.plataformas, generos: [],
+    return { tipo: c.tipo, tmdb: c.tmdb, titulo: c.titulo, anio: c.anio, arte: c.arte, sinopsis: c.sinopsis, duracion: c.duracion, plataformas: c.plataformas, media: c.media, generos: [],
       temporadas: c.t && c.t.map(function (n, i) { return { n: i + 1, caps: n, fecha: c.nueva === i + 1 ? dia(5) : '2024-01-10' }; }) };
   }
   function temporada(id, n) {
@@ -42,7 +53,7 @@ window.EJEMPLO360 = (function () {
   function lista() {
     var est = ['pendiente', 'pendiente', 'pendiente', 'pendiente', 'viendo', 'viendo', 'vista', 'vista', 'vista', 'vista'];
     var rec = { 1: 'Nora', 2: 'una compañera de Leo', 7: 'Pau' };
-    var tits = cat.map(function (c, i) {
+    var tits = cat.slice(0, 10).map(function (c, i) {
       return { id: 'ejtit' + (100 + c.tmdb), tipo: c.tipo, tmdb: c.tmdb, titulo: c.titulo, anio: c.anio, arte: c.arte, duracion: c.duracion, temporadas: c.t && c.t.length, estado: est[i], recomienda: rec[c.tmdb], anadio: ['ejana1', 'ejleo1', 'ejnora', 'ejpau1'][i % 4], creado: new Date(Date.now() - i * 36e5).toISOString() };
     });
     function o(t, p, nota, com, hace, donde, caps) { return { titulo: 'ejtit' + (100 + t), persona: p, visto: !caps, nota: nota, comentario: com, fecha: hace ? dia(hace) : undefined, donde: donde, caps: caps || {}, cambiado: new Date(Date.now() - (hace || 1) * 864e5).toISOString() }; }
@@ -61,5 +72,9 @@ window.EJEMPLO360 = (function () {
     var n = function (s) { return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); };
     return { resultados: cat.filter(function (c) { return (tipo === 'todo' || c.tipo === tipo) && n(c.titulo).indexOf(n(q)) >= 0; }) };
   }
-  return { arte: arte, ficha: ficha, temporada: temporada, lista: lista, buscar: buscar };
+  var PAR = { 'peli:3': [13, 11, 15], 'peli:7': [15, 13], 'peli:8': [11], 'serie:5': [14, 12], 'serie:6': [12, 14] };
+  function parecidas(tipo, id) { return { resultados: (PAR[tipo + ':' + id] || []).map(function (n) { return cat[n - 1]; }) }; }
+  function novedades(que) { var l = cat.filter(extra); return { resultados: que === 'cines' ? l.filter(function (c) { return c.tipo === 'peli'; }) : que === 'valoradas' ? l.slice().sort(function (a, b) { return b.media - a.media; }) : l }; }
+  var premios = { galas: [{ nombre: 'Cojines de Oro', fecha: 'premio inventado', t: [Object.assign({ premio: 'Mejor serie' }, cat[13]), Object.assign({ premio: 'Mejor película' }, cat[10]), Object.assign({ premio: 'Mejor robot protagonista' }, cat[11])] }] };
+  return { arte: arte, ficha: ficha, temporada: temporada, lista: lista, buscar: buscar, parecidas: parecidas, novedades: novedades, premios: premios };
 })();

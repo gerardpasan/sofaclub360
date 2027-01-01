@@ -1,4 +1,5 @@
 // SofaClub360: intermediario con TMDB. Solo responde a quien trae código y clave de una lista (los comprueba la base de datos).
+// Acciones: buscar, ficha, temporada, parecidas (v1.1) y novedades (v1.1).
 const URL_BD = Deno.env.get('SUPABASE_URL')!;
 const CLAVE_BD = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const TOKEN = (Deno.env.get('TMDB_TOKEN') ?? '').trim();
@@ -36,13 +37,18 @@ async function tmdb(ruta: string, q: Record<string, string> = {}) {
 const txt = (v: unknown, n: number) => typeof v === 'string' ? v.slice(0, n) : '';
 const cartel = (v: unknown) => typeof v === 'string' && /^\/[A-Za-z0-9]{10,40}\.(jpg|png)$/.test(v) ? v : null;
 const anio = (v: unknown) => typeof v === 'string' && /^\d{4}/.test(v) ? Number(v.slice(0, 4)) : null;
+// Nota media del público de TMDB, sobre 10; solo con un mínimo de votos
 // deno-lint-ignore no-explicit-any
-const breve = (x: any, tipo: string) => ({ tipo, tmdb: x.id, titulo: txt(x.title ?? x.name, 120), anio: anio(x.release_date ?? x.first_air_date), cartel: cartel(x.poster_path), sinopsis: txt(x.overview, 300) });
+const media = (x: any) => Number(x.vote_count) >= 50 && Number(x.vote_average) > 0 ? Math.round(Number(x.vote_average) * 10) / 10 : null;
+// deno-lint-ignore no-explicit-any
+const breve = (x: any, tipo: string) => ({ tipo, tmdb: x.id, titulo: txt(x.title ?? x.name, 120), anio: anio(x.release_date ?? x.first_air_date), cartel: cartel(x.poster_path), sinopsis: txt(x.overview, 300), media: media(x) });
+// deno-lint-ignore no-explicit-any
+const lista = (j: any, tipo: string, n = 20) => (j?.results ?? []).filter((x: any) => !x.adult && x.poster_path).slice(0, n).map((x: any) => breve(x, tipo));
+const ruta = (tipo: string) => tipo === 'peli' ? 'movie' : 'tv';
 
 // deno-lint-ignore no-explicit-any
 async function buscar(q: string, tipo: string): Promise<any> {
-  const ruta = tipo === 'peli' ? 'search/movie' : tipo === 'serie' ? 'search/tv' : 'search/multi';
-  const j = await tmdb(ruta, { query: q, include_adult: 'false' });
+  const j = await tmdb(tipo === 'todo' ? 'search/multi' : 'search/' + ruta(tipo), { query: q, include_adult: 'false' });
   // deno-lint-ignore no-explicit-any
   const res = (j?.results ?? []).map((x: any) => {
     const t = tipo !== 'todo' ? tipo : x.media_type === 'movie' ? 'peli' : x.media_type === 'tv' ? 'serie' : '';
@@ -51,7 +57,7 @@ async function buscar(q: string, tipo: string): Promise<any> {
   return { resultados: res };
 }
 async function ficha(id: number, tipo: string) {
-  const x = await tmdb((tipo === 'peli' ? 'movie/' : 'tv/') + id, { append_to_response: 'watch/providers' });
+  const x = await tmdb(ruta(tipo) + '/' + id, { append_to_response: 'watch/providers' });
   if (!x || x.adult) return { error: 'no_existe' };
   const es = x['watch/providers']?.results?.ES ?? {};
   return {
@@ -71,6 +77,23 @@ async function temporada(id: number, n: number) {
   // deno-lint-ignore no-explicit-any
   return { n, caps: (x.episodes ?? []).slice(0, 400).map((e: any) => ({ n: e.episode_number, titulo: txt(e.name, 100), fecha: txt(e.air_date, 10) || null })) };
 }
+async function parecidas(id: number, tipo: string) {
+  return { resultados: lista(await tmdb(`${ruta(tipo)}/${id}/recommendations`), tipo) };
+}
+const dia = (menos: number) => new Date(Date.now() - menos * 864e5).toISOString().slice(0, 10);
+async function novedades(que: string) {
+  if (que === 'cines') return { resultados: lista(await tmdb('movie/now_playing', { region: 'ES' }), 'peli') };
+  const plat = { watch_region: 'ES', with_watch_monetization_types: 'flatrate', include_adult: 'false' };
+  const valor = que === 'valoradas';
+  const orden = valor ? 'vote_average.desc' : 'popularity.desc';
+  const [p, s] = await Promise.all([
+    tmdb('discover/movie', { ...plat, sort_by: orden, 'vote_count.gte': valor ? '500' : '20', 'primary_release_date.gte': dia(valor ? 730 : 270), 'primary_release_date.lte': dia(0) }),
+    tmdb('discover/tv', { ...plat, sort_by: orden, 'vote_count.gte': valor ? '150' : '10', 'first_air_date.gte': dia(valor ? 730 : 180), 'first_air_date.lte': dia(0) }),
+  ]);
+  const a = lista(p, 'peli', 12), b = lista(s, 'serie', 12), r = [];
+  for (let i = 0; i < 12; i++) { if (a[i]) r.push(a[i]); if (b[i]) r.push(b[i]); }
+  return { resultados: r };
+}
 
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CAB });
@@ -84,15 +107,20 @@ Deno.serve(async (req: Request) => {
 
   let k = '', hacer: () => Promise<Record<string, unknown>>;
   const id = Number.isInteger(b.id) && b.id > 0 && b.id < 1e9 ? b.id as number : 0;
+  const tipoOk = ['serie', 'peli'].includes(b.tipo);
   if (b.accion === 'buscar') {
     const q = typeof b.q === 'string' ? b.q.normalize('NFC').replace(/\s+/g, ' ').trim().toLowerCase().slice(0, 80) : '';
-    const tipo = ['todo', 'serie', 'peli'].includes(b.tipo) ? b.tipo : 'todo';
+    const tipo = tipoOk ? b.tipo : 'todo';
     if (q.length < 2) return resp({ error: 'no_valido' }, 400);
-    k = `b:${tipo}:${q}`; hacer = () => buscar(q, tipo);
-  } else if (b.accion === 'ficha' && id && ['serie', 'peli'].includes(b.tipo)) {
-    k = `f:${b.tipo}:${id}`; hacer = () => ficha(id, b.tipo);
+    k = `b2:${tipo}:${q}`; hacer = () => buscar(q, tipo);
+  } else if (b.accion === 'ficha' && id && tipoOk) {
+    k = `f2:${b.tipo}:${id}`; hacer = () => ficha(id, b.tipo);
   } else if (b.accion === 'temporada' && id && Number.isInteger(b.n) && b.n > 0 && b.n < 1000) {
     k = `t:${id}:${b.n}`; hacer = () => temporada(id, b.n);
+  } else if (b.accion === 'parecidas' && id && tipoOk) {
+    k = `p:${b.tipo}:${id}`; hacer = () => parecidas(id, b.tipo);
+  } else if (b.accion === 'novedades' && ['cines', 'plataformas', 'valoradas'].includes(b.que)) {
+    k = `n:${b.que}:${dia(0)}`; hacer = () => novedades(b.que);
   } else return resp({ error: 'no_valido' }, 400);
 
   try {
