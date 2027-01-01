@@ -44,6 +44,7 @@ Este producto usa la API de TMDB, pero TMDB no lo respalda ni lo certifica. Los 
 
 ## Historial de versiones
 
+- **1.3.0** (01/01/2027): plataformas de España en las listas, la búsqueda y Descubrir, con alquiler y gratuitas.
 - **1.2.0** (01/01/2027): avisos en el móvil. Nombres de plataforma sin espacios sobrantes.
 - **1.1.0** (01/01/2027): Descubrir (para ti, novedades y premios), saludos, compartir por WhatsApp y QR, paletas de colores, logo e instalar en la cabecera. El contador ya respeta `?nocontar=1`.
 - **1.0.1** (01/01/2027): resumen sin cortes y plataformas sin repetir.

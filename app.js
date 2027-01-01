@@ -1,7 +1,7 @@
 /* SofaClub360 · Appsis360 · GpM1978 */
 (function () {
 'use strict';
-const VERSION = '1.2.0', FECHA = '01/01/2027';
+const VERSION = '1.3.0', FECHA = '01/01/2027';
 const API = 'https://tvfcohlmputcscmqyllw.supabase.co', CLAVE_PUB = 'sb_publishable_QvPHDQ6dEvkTzUUj3Rru7Q_FiFBjKiL'; // clave pública
 const WEB = 'https://sofaclub360.appsis360.com/', EJ = window.EJEMPLO360;
 const $ = s => document.querySelector(s), app = $('#app');
@@ -119,14 +119,14 @@ addEventListener('storage', e => { if (e.key && e.key.startsWith('sc360:') && !e
 /* ---------- Fichas de TMDB, guardadas un día en el dispositivo ---------- */
 const pidiendo = new Set();
 const fichaDe = (tipo, id) => (lee('sc360:f:' + tipo + ':' + id, null) || {}).d;
-function traer(l, clave, cuerpo) { // devuelve lo guardado y, si es viejo, lo pide
+function traer(l, clave, cuerpo, alLlegar) { // devuelve lo guardado y, si es viejo, lo pide
   if (l.ejemplo) return null;
   const k = 'sc360:f:' + clave, g = lee(k, null);
   if ((!g || Date.now() - g.t > 864e5) && !pidiendo.has(k) && !l.perdida) {
     pidiendo.add(k);
     pedir('/functions/v1/sc360-tmdb', Object.assign({ codigo: l.codigo, clave: l.clave }, cuerpo)).then(d => {
       setTimeout(() => pidiendo.delete(k), d.error ? 30000 : 0);
-      if (!d.error) { podarFichas(250); pon(k, { d, t: Date.now() }); refrescar(); }
+      if (!d.error) { podarFichas(250); pon(k, { d, t: Date.now() }); if (alLlegar) alLlegar(); else refrescar(); }
     });
   }
   return g && g.d;
@@ -168,7 +168,7 @@ function ultimoCap(o) { const ts = Object.keys((o && o.caps) || {}).map(Number).
 
 /* ---------- Dibujos ---------- */
 const svg = (d, v = 24, n = v) => crudo(`<svg width="${n}" height="${n}" viewBox="0 0 ${v} ${v}" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`);
-const I = { colores: crudo('<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.200"><path d="M12 3.500a8.500 8.500 0 1 0 0 17c1.800 0 2-1.300 1.300-2.300-.8-1.300 0-2.700 1.700-2.700h2.300c2 0 3.200-1.400 3.200-3.300C20.500 7.200 16.700 3.500 12 3.500z"/><g fill="currentColor" stroke="none"><circle cx="8" cy="10.500" r="1.400"/><circle cx="12" cy="7.800" r="1.400"/><circle cx="16" cy="10.300" r="1.400"/><circle cx="8.300" cy="14.800" r="1.400"/></g></svg>'), atras: svg('<path d="M15 5l-7 7 7 7"/>'), abajo: svg('<path d="M5 8l5 5 5-5"/>', 20), ok: svg('<path d="M3 8.500l3.500 3.500L13 5"/>', 16), luna: crudo('<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M20 4a11.500 11.500 0 1 0 6 16A10 10 0 0 1 20 4z" fill="#ffcc00"/></svg>'), compartir: svg('<path d="M12 15V4M8 7.500L12 3.500l4 4M6 12v7h12v-7"/>'), instalar: svg('<path d="M12 4v11M8 11.500l4 4 4-4M5 19.500h14"/>'), brillo: crudo('<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M11 4l2.200 6.800L20 13l-6.800 2.200L11 22l-2.200-6.800L2 13l6.800-2.200z" class="s2"/><path d="M20.500 2l1 3 3 1-3 1-1 3-1-3-3-1 3-1z" fill="#ffcc00" stroke="#8f1d46" stroke-width=".8"/></svg>'), aviso: svg('<path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 22h4"/>') };
+const I = { play: crudo('<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="1" y="2" width="14" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.800"/><path d="M6.500 4.700v4.600L10.300 7z" fill="currentColor"/><path d="M5 14.600h6" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"/></svg>'), colores: crudo('<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.200"><path d="M12 3.500a8.500 8.500 0 1 0 0 17c1.800 0 2-1.300 1.300-2.300-.8-1.300 0-2.700 1.700-2.700h2.300c2 0 3.200-1.400 3.200-3.300C20.500 7.200 16.700 3.500 12 3.500z"/><g fill="currentColor" stroke="none"><circle cx="8" cy="10.500" r="1.400"/><circle cx="12" cy="7.800" r="1.400"/><circle cx="16" cy="10.300" r="1.400"/><circle cx="8.300" cy="14.800" r="1.400"/></g></svg>'), atras: svg('<path d="M15 5l-7 7 7 7"/>'), abajo: svg('<path d="M5 8l5 5 5-5"/>', 20), ok: svg('<path d="M3 8.500l3.500 3.500L13 5"/>', 16), luna: crudo('<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M20 4a11.500 11.500 0 1 0 6 16A10 10 0 0 1 20 4z" fill="#ffcc00"/></svg>'), compartir: svg('<path d="M12 15V4M8 7.500L12 3.500l4 4M6 12v7h12v-7"/>'), instalar: svg('<path d="M12 4v11M8 11.500l4 4 4-4M5 19.500h14"/>'), brillo: crudo('<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M11 4l2.200 6.800L20 13l-6.800 2.200L11 22l-2.200-6.800L2 13l6.800-2.200z" class="s2"/><path d="M20.500 2l1 3 3 1-3 1-1 3-1-3-3-1 3-1z" fill="#ffcc00" stroke="#8f1d46" stroke-width=".8"/></svg>'), aviso: svg('<path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 22h4"/>') };
 const PE = 'M12 2.500l2.900 6.100 6.600.900-4.800 4.600 1.200 6.600L12 17.500l-5.900 3.200 1.200-6.600L2.500 9.500l6.600-.900z';
 const estrella = si => crudo(`<svg viewBox="0 0 24 24" aria-hidden="true"><path class="${si ? 'si' : 'no'}" d="${PE}"/></svg>`);
 const estrellas = (n, c = '') => h`<span class="est ${c}" role="img" aria-label="${n} de 5">${[1, 2, 3, 4, 5].map(i => estrella(i <= n))}</span>`;
@@ -195,7 +195,22 @@ document.addEventListener('error', e => { const i = e.target; if (i.tagName === 
 /* ---------- Textos ---------- */
 const juntar = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' y ' + a[a.length - 1];
 const corta = s => s.length < 300 ? s : s.slice(0, s.lastIndexOf(' ', 299)).replace(/[\s.,;:…]+$/, '') + '…'; // TMDB llega recortado a 300 letras
-const PLAT = f => [...new Set(((f && f.plataformas) || []).map(p => String(p).trim()).filter(p => p && !/ with Ads$| Channel$/i.test(p)))]; // sin variantes de la misma plataforma
+const NOMBRE_PLAT = { 'Amazon Prime Video': 'Prime Video', 'Disney Plus': 'Disney+', 'Movistar Plus+ Ficción Total': 'Movistar Plus+', 'Movistar Plus': 'Movistar Plus+', 'Apple TV Plus': 'Apple TV+' };
+const PLAT = f => [...new Set(((f && f.plataformas) || []).map(p => String(p).trim()).filter(p => p && !/ with Ads$| Channel$/i.test(p)).map(p => Object.hasOwn(NOMBRE_PLAT, p) ? NOMBRE_PLAT[p] : p))]; // sin variantes de la misma plataforma
+// Dónde se ve, en una línea. Si aún no se sabe, deja el hueco y se pide al aparecer en pantalla
+function textoDonde(f) { const p = PLAT(f); return p.length ? h`${I.play}<span>${p.length > 3 ? p.slice(0, 3).join(', ') + ' y ' + (p.length - 3) + ' más' : juntar(p)}</span>` : f.alquiler ? h`${I.play}<span>Solo alquiler o compra</span>` : f.alquiler === false ? h`<span class="no">Ahora no está en plataformas</span>` : ''; }
+function dondeVer(l, x) { if (!x.tmdb) return ''; const f = Array.isArray(x.plataformas) ? x : l.ejemplo ? EJ.ficha(x.tipo, x.tmdb) : fichaDe(x.tipo, x.tmdb); return f ? h`<span class="dv">${textoDonde(f)}</span>` : h`<span class="dv" data-w="${clave(x)}"></span>`; }
+const ojo = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; ojo.unobserve(e.target); colaDonde.push(e.target.dataset.w); sigueDonde(); }), { rootMargin: '200px' }) : null;
+const colaDonde = []; let enDonde = 0;
+function sigueDonde() { // de cuatro en cuatro
+  const l = L(); if (!l || l.ejemplo) { colaDonde.length = 0; return; }
+  while (enDonde < 4 && colaDonde.length) {
+    const k = colaDonde.shift(), [tipo, id] = k.split(':'), pinta = () => { const f = fichaDe(tipo, id); if (f) app.querySelectorAll('[data-w="' + k + '"]').forEach(e => { e.innerHTML = val(textoDonde(f)); }); };
+    if (fichaDe(tipo, id)) { pinta(); continue; }
+    enDonde++; let hecho = false; const fin = () => { if (!hecho) { hecho = true; enDonde--; sigueDonde(); } };
+    traer(l, k, { accion: 'ficha', tipo, id: Number(id) }, () => { pinta(); fin(); }); setTimeout(fin, 4000);
+  }
+}
 const coma = n => String(Math.round(n * 10) / 10).replace('.', ',');
 const dur = m => m >= 60 ? Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + m % 60 + ' min' : '') : m + ' min';
 const fechaTxt = f => { const d = new Date(f + 'T12:00:00'); return isNaN(d) ? '' : d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' }); };
@@ -274,7 +289,7 @@ V.lista = () => {
   ${e === 'vista' && hayOtras && banRk()}
   <div class="tabs" role="group" aria-label="Estado">${ESTADOS.map(([k, n]) => h`<button aria-pressed="${k === e ? 'true' : 'false'}" data-a="tab" data-v="${k}">${n} ${d.titulos.filter(t => t.estado === k).length}</button>`)}</div>
   ${ts.length > 12 && h`<input type="search" id="filtro" placeholder="Buscar en ${ESTADOS.find(x => x[0] === e)[1]}" aria-label="Buscar en esta lista">`}
-  ${ts.length ? h`<ul class="lista">${ts.map(t => { const x = lineas(l, t); return h`<li data-t="${t.titulo}"><button class="it" data-a="ver" data-v="${t.id}">${cartel(t)}<span class="d"><b>${t.titulo}</b><span>${meta(t)}</span>${x[0] && h`<span>${x[0]}</span>`}${x[1]}</span></button></li>`; })}</ul>` : h`<div class="tar"><h2>${vacio[0]}</h2><p class="nota">${vacio[1]}</p></div>`}
+  ${ts.length ? h`<ul class="lista">${ts.map(t => { const x = lineas(l, t); return h`<li data-t="${t.titulo}"><button class="it" data-a="ver" data-v="${t.id}">${cartel(t)}<span class="d"><b>${t.titulo}</b><span>${meta(t)}</span>${e !== 'vista' && dondeVer(l, t)}${x[0] && h`<span>${x[0]}</span>`}${x[1]}</span></button></li>`; })}</ul>${!l.ejemplo && e !== 'vista' && ts.some(t => t.tmdb) && h`<p class="min cen">Plataformas en España, según JustWatch.</p>`}` : h`<div class="tar"><h2>${vacio[0]}</h2><p class="nota">${vacio[1]}</p></div>`}
   <button class="btn" data-a="ir" data-v="buscar">Añadir serie o película</button>
   ${!l.ejemplo && d.personas.length < 2 && hayOtras > 0 && h`<div class="tar"><h2>Hay sitio en el sofá</h2><p class="nota">Manda el enlace a tu gente y lo veréis todos al momento.</p><button class="btn s" data-a="ir" data-v="compartir">Invitar a alguien</button></div>`}
   ${!l.ejemplo && hayOtras > 2 && (instalada() || E.promoNo) && !E.avisos.no && AV.estado() === 'off' && h`<div class="tar"><h2>¿Te aviso?</h2><p class="nota">Cuando salga una temporada nueva de lo que sigues, y los viernes, con algo que ver.</p><div class="dos"><button class="btn s" data-a="avno">Ahora no</button><button class="btn" data-a="ir" data-v="avisos">Ver avisos</button></div></div>`}
@@ -298,7 +313,7 @@ V.buscar = () => { const l = L(); return h`${cab('Añadir a ' + D(l).nombre)}<ma
 function resultados() {
   const l = L(); if (Q.err) return h`<div class="tar av"><p>${Q.err}</p></div>`; if (Q.carga) return h`<p class="nota">Buscando…</p>`; if (!Q.res) return '';
   if (!Q.res.length) return h`<div class="tar"><p>No hay resultados para «${Q.q}».</p></div>`;
-  return h`<ul class="lista">${Q.res.map((r, i) => { const ya = D(l).titulos.find(t => t.tipo === r.tipo && t.tmdb === r.tmdb); return h`<li class="it">${cartel(r)}<div class="d"><b>${r.titulo}</b><span>${meta({ tipo: r.tipo, anio: r.anio })}</span>${ya ? h`<button class="txt" data-a="ver" data-v="${ya.id}">Ya está en ${ESTADOS.find(e => e[0] === ya.estado)[1]}</button>` : h`<button class="mini" data-a="elegir" data-v="${i}" aria-label="Añadir ${r.titulo}">Añadir</button>`}</div></li>`; })}</ul>`;
+  return h`<ul class="lista">${Q.res.map((r, i) => { const ya = D(l).titulos.find(t => t.tipo === r.tipo && t.tmdb === r.tmdb); return h`<li class="it">${cartel(r)}<div class="d"><b>${r.titulo}</b><span>${meta({ tipo: r.tipo, anio: r.anio })}</span>${dondeVer(l, r)}${ya ? h`<button class="txt" data-a="ver" data-v="${ya.id}">Ya está en ${ESTADOS.find(e => e[0] === ya.estado)[1]}</button>` : h`<button class="mini" data-a="elegir" data-v="${i}" aria-label="Añadir ${r.titulo}">Añadir</button>`}</div></li>`; })}</ul>${!l.ejemplo && h`<p class="min">Plataformas en España, según JustWatch.</p>`}`;
 }
 V.anadir = () => { const r = P.r, mano = !r.tmdb; return h`${cab(mano ? 'Apuntar a mano' : 'Dónde la apuntamos', 'buscar')}<main><form data-f="anadir">
   ${mano ? h`<div class="campo"><label for="tit">Título</label><input id="tit" name="tit" type="text" maxlength="120" required value="${B.tit ?? ''}"></div><div class="chips" role="group" aria-label="Tipo">${[['serie', 'Serie'], ['peli', 'Película']].map(x => chip(x[1], (B.tipo || 'peli') === x[0], 'bor', 'tipo', x[0]))}</div>` : h`<div class="fic">${cartel(r)}<div><h2>${r.titulo}</h2><p class="nota">${meta(r)}</p></div></div>${r.sinopsis && h`<p class="nota">${corta(r.sinopsis)}</p>`}`}
@@ -315,7 +330,7 @@ V.titulo = () => {
   const l = L(), t = l && tit(l, P.id); if (!t) return h`${cab('No está')}<main><div class="tar"><p>Alguien ha quitado este título de la lista.</p></div><button class="btn" data-a="ir" data-v="lista">Volver a la lista</button></main>${pie()}`;
   const d = D(l), f = ficha(l, t), mia = opi(l, t.id, l.persona), m = media(l, t), ops = d.personas.map(p => opinion(l, t, p)).filter(Boolean), faltan = d.personas.filter(p => { const o = opi(l, t.id, p.id); return !o || !o.visto; }), he = mia && (mia.visto || mia.nota);
   const an = d.personas.find(p => p.id === t.anadio);
-  return h`${cab(t.titulo)}<main><div class="fic">${cartel(t, 'g')}<div><p>${meta(t)}${f && f.media && h`. El público de TMDB le da un ${coma(f.media)} de 10`}</p>${f && f.sinopsis && h`<p class="nota peq">${f.sinopsis}</p>`}${PLAT(f).length > 0 && h`<p class="nota peq">En España: ${PLAT(f).slice(0, 4).join(', ')}${!l.ejemplo && h` <span class="min">(datos de JustWatch)</span>`}</p>`}<p class="nota peq">${t.recomienda ? 'La recomienda ' + t.recomienda : an && d.personas.length > 1 ? 'La añadió ' + an.nombre : ''}</p></div></div>
+  return h`${cab(t.titulo)}<main><div class="fic">${cartel(t, 'g')}<div><p>${meta(t)}${f && f.media && h`. El público de TMDB le da un ${coma(f.media)} de 10`}</p>${f && f.sinopsis && h`<p class="nota peq">${f.sinopsis}</p>`}${PLAT(f).length > 0 && h`<p class="nota peq">En España: ${PLAT(f).slice(0, 4).join(', ')}${!l.ejemplo && h` <span class="min">(datos de JustWatch)</span>`}</p>`}${f && !PLAT(f).length && f.alquiler && h`<p class="nota peq">En España, solo alquiler o compra${!l.ejemplo && h` <span class="min">(datos de JustWatch)</span>`}</p>`}<p class="nota peq">${t.recomienda ? 'La recomienda ' + t.recomienda : an && d.personas.length > 1 ? 'La añadió ' + an.nombre : ''}</p></div></div>
   <div class="tabs" role="group" aria-label="Estado para toda la lista">${ESTADOS.map(([k, n]) => h`<button aria-pressed="${k === t.estado ? 'true' : 'false'}" data-a="estado" data-v="${k}">${n}</button>`)}</div>
   ${t.tipo === 'serie' && serie(l, t, f, mia)}
   ${m > 0 && h`<div class="media"><span>${d.personas.length > 1 ? 'Media del sofá' : 'Tu nota'}</span><span class="tit">${coma(m)} de 5</span></div>`}
@@ -346,7 +361,7 @@ const QUE = [['cines', 'En cines'], ['plataformas', 'En plataformas'], ['valorad
 let DL = []; // lo que se ve ahora, para saber qué se añade
 function filaDes(l, r, i, razon, no) {
   const ya = D(l).titulos.find(t => t.tipo === r.tipo && t.tmdb === r.tmdb);
-  return h`<li class="it">${cartel(r, 'm')}<div class="d"><b>${r.titulo}</b><span>${[r.tipo === 'serie' ? 'Serie' : 'Película', r.anio].filter(Boolean).join(', ')}${r.media && h`. TMDB: ${coma(r.media)} de 10`}</span>${razon && h`<span class="r">${razon}</span>`}${r.sinopsis && h`<span class="sin">${corta(r.sinopsis)}</span>`}<span class="bots">${ya ? h`<button class="txt" data-a="ver" data-v="${ya.id}">Ya está en ${ESTADOS.find(e => e[0] === ya.estado)[1]}</button>` : h`<button class="mini" data-a="dmas" data-v="${i}" aria-label="Añadir ${r.titulo} a Pendiente">Añadir</button>${no && h`<button class="txt" data-a="dno" data-v="${i}" aria-label="No me interesa ${r.titulo}">No me interesa</button>`}`}</span></div></li>`;
+  return h`<li class="it">${cartel(r, 'm')}<div class="d"><b>${r.titulo}</b><span>${[r.tipo === 'serie' ? 'Serie' : 'Película', r.anio].filter(Boolean).join(', ')}${r.media && h`. TMDB: ${coma(r.media)} de 10`}</span>${!(P.t === 'nov' && (P.q || 'cines') === 'cines') && dondeVer(l, r)}${razon && h`<span class="r">${razon}</span>`}${r.sinopsis && h`<span class="sin">${corta(r.sinopsis)}</span>`}<span class="bots">${ya ? h`<button class="txt" data-a="ver" data-v="${ya.id}">Ya está en ${ESTADOS.find(e => e[0] === ya.estado)[1]}</button>` : h`<button class="mini" data-a="dmas" data-v="${i}" aria-label="Añadir ${r.titulo} a Pendiente">Añadir</button>${no && h`<button class="txt" data-a="dno" data-v="${i}" aria-label="No me interesa ${r.titulo}">No me interesa</button>`}`}</span></div></li>`;
 }
 V.descubrir = () => {
   const l = L(), t = P.t || 'ti', que = P.q || 'cines'; let c; DL = [];
@@ -357,12 +372,12 @@ V.descubrir = () => {
       : h`<div class="tar"><h2>${p.hay ? 'Nada nuevo por ahora' : 'Todavía no te conozco'}</h2><p class="nota">${p.hay ? 'Pon nota a algo más y tendré de dónde tirar.' : 'Pon 4 o 5 estrellas a algo que te haya gustado, o empieza una serie, y aquí saldrán títulos parecidos.'}</p><button class="btn" data-a="ir" data-v="buscar">Añadir algo que he visto</button><button class="btn s" data-a="dtab" data-v="nov">Ver novedades</button></div>`;
   } else if (t === 'nov') {
     const d = novedades(l, que); DL = d ? d.resultados.filter(r => latino(r.titulo)) : [];
-    c = h`<div class="chips" role="group" aria-label="Novedades">${QUE.map(x => chip(x[1], que === x[0], 'dque', x[0]))}</div><p class="nota">${{ cines: 'En cines de España, o a punto de llegar.', plataformas: 'Títulos recientes que ya se ven en plataformas de España. Datos de JustWatch.', valoradas: 'De los dos últimos años y en plataformas de España, según el público de TMDB.' }[que]}</p>${d ? DL.length ? h`<ul class="lista">${DL.map((r, i) => filaDes(l, r, i))}</ul>` : h`<div class="tar"><p>No hay nada que enseñar ahora mismo.</p></div>` : h`<p class="nota">${enLinea ? 'Cargando…' : 'Sin conexión: aparecerán al volver.'}</p>`}`;
+    c = h`<div class="chips" role="group" aria-label="Novedades">${QUE.map(x => chip(x[1], que === x[0], 'dque', x[0]))}</div><p class="nota">${{ cines: 'En cines de España, o a punto de llegar.', plataformas: 'Títulos recientes que ya se ven en plataformas de España.', valoradas: 'De los dos últimos años y en plataformas de España, según el público de TMDB.' }[que]}</p>${d ? DL.length ? h`<ul class="lista">${DL.map((r, i) => filaDes(l, r, i))}</ul>` : h`<div class="tar"><p>No hay nada que enseñar ahora mismo.</p></div>` : h`<p class="nota">${enLinea ? 'Cargando…' : 'Sin conexión: aparecerán al volver.'}</p>`}`;
   } else {
     const g = (l.ejemplo ? EJ.premios : window.PREMIOS360 || { galas: [] }).galas; DL = g.flatMap(x => x.t); let n = 0;
     c = g.map(x => h`<section class="gala"><h2>${x.nombre}</h2><p class="nota peq">${x.fecha}</p><ul class="lista">${x.t.map(r => filaDes(l, r, n++, r.premio))}</ul></section>`);
   }
-  return h`${cab('Descubrir')}<main><div class="tabs" role="group" aria-label="Qué enseñar">${[['ti', 'Para ti'], ['nov', 'Novedades'], ['pre', 'Premios']].map(([k, x]) => h`<button aria-pressed="${k === t ? 'true' : 'false'}" data-a="dtab" data-v="${k}">${x}</button>`)}</div>${c}${tmdb()}</main>${pie()}`;
+  return h`${cab('Descubrir')}<main><div class="tabs" role="group" aria-label="Qué enseñar">${[['ti', 'Para ti'], ['nov', 'Novedades'], ['pre', 'Premios']].map(([k, x]) => h`<button aria-pressed="${k === t ? 'true' : 'false'}" data-a="dtab" data-v="${k}">${x}</button>`)}</div>${c}${!l.ejemplo && h`<p class="min">Plataformas en España, según JustWatch.</p>`}${tmdb()}</main>${pie()}`;
 };
 
 /* ---------- Compartir la app ---------- */
@@ -500,7 +515,7 @@ const SIN_LISTA = new Set(['inicio', 'listas', 'recorrido', 'instalar', 'amigo',
 function pintar(foco) {
   const a = document.activeElement, m = a && a.dataset && a.dataset.a ? [a.dataset.a, a.dataset.v, a.dataset.x] : null, idf = a && a.id;
   if (!V[P.v] || (!L() && !SIN_LISTA.has(P.v) && P.v !== 'lista') || (P.v === 'anadir' && !P.r) || (P.v === 'compranking' && !B.listas)) P = { v: 'lista' };
-  app.innerHTML = V[P.v]().s;
+  app.innerHTML = V[P.v]().s; if (ojo) { ojo.disconnect(); colaDonde.length = 0; app.querySelectorAll('[data-w]').forEach(e => ojo.observe(e)); }
   if (foco) { scrollTo(0, 0); const t = app.querySelector('h1'); if (t) t.focus({ preventScroll: true }); }
   else if (m) { const e = [...app.querySelectorAll('[data-a]')].find(x => x.dataset.a === m[0] && x.dataset.v === m[1] && x.dataset.x === m[2]); if (e) e.focus({ preventScroll: true }); }
   else if (idf && a !== document.body) { const e = document.getElementById(idf); if (e && app.contains(e)) e.focus({ preventScroll: true }); }

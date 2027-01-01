@@ -96,3 +96,4 @@ button.coj{border:0;padding:0;width:44px;height:44px}button.coj[aria-pressed=tru
 .tar.cen{align-items:center}.logog{border-radius:20px}.qr{display:block;width:220px;max-width:100%;height:auto;margin:4px auto;border-radius:12px}
 summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center;justify-content:center;color:var(--enl);text-decoration:underline}
 .s1{fill:var(--s1)}.s2{fill:var(--s2)}.s3{fill:var(--s3)}progress::-webkit-progress-value{background:var(--s2)}progress::-moz-progress-bar{background:var(--s2)}html[data-pal=noche] .s360{box-shadow:none}
+.it .d .dv{display:flex;align-items:center;gap:6px;min-height:21px;font-weight:600;color:var(--azul)}.dv svg{flex:none;color:var(--enl)}.dv span{min-width:0}.dv .no{font-weight:400;color:var(--gris)}

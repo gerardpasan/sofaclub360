@@ -1,5 +1,5 @@
 // SofaClub360: intermediario con TMDB. Solo responde a quien trae código y clave de una lista (los comprueba la base de datos).
-// Acciones: buscar, ficha, temporada, parecidas (v1.1) y novedades (v1.1).
+// Acciones: buscar, ficha, temporada, parecidas y novedades. Los listados llevan las plataformas de España (v1.3).
 const URL_BD = Deno.env.get('SUPABASE_URL')!;
 const CLAVE_BD = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const TOKEN = (Deno.env.get('TMDB_TOKEN') ?? '').trim();
@@ -46,6 +46,23 @@ const breve = (x: any, tipo: string) => ({ tipo, tmdb: x.id, titulo: txt(x.title
 const lista = (j: any, tipo: string, n = 20) => (j?.results ?? []).filter((x: any) => !x.adult && x.poster_path).slice(0, n).map((x: any) => breve(x, tipo));
 const ruta = (tipo: string) => tipo === 'peli' ? 'movie' : 'tv';
 
+// Dónde se ve en España: suscripción, gratis o con anuncios; y si no, si se puede alquilar o comprar
+// deno-lint-ignore no-explicit-any
+function enEspana(es: any) {
+  const n = [...(es?.flatrate ?? []), ...(es?.free ?? []), ...(es?.ads ?? [])].map((p) => txt(p.provider_name, 40).trim()).filter(Boolean);
+  return { plataformas: [...new Set(n)].slice(0, 12), alquiler: !!(es?.rent?.length || es?.buy?.length) };
+}
+// Añade las plataformas a los primeros títulos de un listado. Si alguna consulta falla, ese título va sin ellas y no se guarda
+// deno-lint-ignore no-explicit-any
+async function conSitios(l: any[], max = 20) {
+  let parcial = false;
+  const r = await Promise.all(l.map(async (x, i) => {
+    if (i >= max) return x;
+    try { return { ...x, ...enEspana((await tmdb(`${ruta(x.tipo)}/${x.tmdb}/watch/providers`))?.results?.ES) }; } catch { parcial = true; return x; }
+  }));
+  return { resultados: r, parcial };
+}
+
 // deno-lint-ignore no-explicit-any
 async function buscar(q: string, tipo: string): Promise<any> {
   const j = await tmdb(tipo === 'todo' ? 'search/multi' : 'search/' + ruta(tipo), { query: q, include_adult: 'false' });
@@ -54,7 +71,7 @@ async function buscar(q: string, tipo: string): Promise<any> {
     const t = tipo !== 'todo' ? tipo : x.media_type === 'movie' ? 'peli' : x.media_type === 'tv' ? 'serie' : '';
     return t && !x.adult ? breve(x, t) : null;
   }).filter(Boolean).slice(0, 20);
-  return { resultados: res };
+  return await conSitios(res, 10);
 }
 async function ficha(id: number, tipo: string) {
   const x = await tmdb(ruta(tipo) + '/' + id, { append_to_response: 'watch/providers' });
@@ -67,8 +84,7 @@ async function ficha(id: number, tipo: string) {
     generos: (x.genres ?? []).slice(0, 5).map((g: any) => txt(g.name, 40)),
     // deno-lint-ignore no-explicit-any
     temporadas: tipo === 'serie' ? (x.seasons ?? []).filter((s: any) => s.season_number > 0).slice(0, 100).map((s: any) => ({ n: s.season_number, caps: s.episode_count, fecha: txt(s.air_date, 10) || null })) : undefined,
-    // deno-lint-ignore no-explicit-any
-    plataformas: (es.flatrate ?? []).slice(0, 12).map((p: any) => txt(p.provider_name, 40)),
+    ...enEspana(es),
   };
 }
 async function temporada(id: number, n: number) {
@@ -78,7 +94,7 @@ async function temporada(id: number, n: number) {
   return { n, caps: (x.episodes ?? []).slice(0, 400).map((e: any) => ({ n: e.episode_number, titulo: txt(e.name, 100), fecha: txt(e.air_date, 10) || null })) };
 }
 async function parecidas(id: number, tipo: string) {
-  return { resultados: lista(await tmdb(`${ruta(tipo)}/${id}/recommendations`), tipo) };
+  return await conSitios(lista(await tmdb(`${ruta(tipo)}/${id}/recommendations`), tipo));
 }
 const dia = (menos: number) => new Date(Date.now() - menos * 864e5).toISOString().slice(0, 10);
 async function novedades(que: string) {
@@ -92,7 +108,7 @@ async function novedades(que: string) {
   ]);
   const a = lista(p, 'peli', 12), b = lista(s, 'serie', 12), r = [];
   for (let i = 0; i < 12; i++) { if (a[i]) r.push(a[i]); if (b[i]) r.push(b[i]); }
-  return { resultados: r };
+  return await conSitios(r, 24);
 }
 
 Deno.serve(async (req: Request) => {
@@ -112,15 +128,15 @@ Deno.serve(async (req: Request) => {
     const q = typeof b.q === 'string' ? b.q.normalize('NFC').replace(/\s+/g, ' ').trim().toLowerCase().slice(0, 80) : '';
     const tipo = tipoOk ? b.tipo : 'todo';
     if (q.length < 2) return resp({ error: 'no_valido' }, 400);
-    k = `b2:${tipo}:${q}`; hacer = () => buscar(q, tipo);
+    k = `b3:${tipo}:${q}`; hacer = () => buscar(q, tipo);
   } else if (b.accion === 'ficha' && id && tipoOk) {
-    k = `f2:${b.tipo}:${id}`; hacer = () => ficha(id, b.tipo);
+    k = `f3:${b.tipo}:${id}`; hacer = () => ficha(id, b.tipo);
   } else if (b.accion === 'temporada' && id && Number.isInteger(b.n) && b.n > 0 && b.n < 1000) {
     k = `t:${id}:${b.n}`; hacer = () => temporada(id, b.n);
   } else if (b.accion === 'parecidas' && id && tipoOk) {
-    k = `p:${b.tipo}:${id}`; hacer = () => parecidas(id, b.tipo);
+    k = `p2:${b.tipo}:${id}`; hacer = () => parecidas(id, b.tipo);
   } else if (b.accion === 'novedades' && ['cines', 'plataformas', 'valoradas'].includes(b.que)) {
-    k = `n:${b.que}:${dia(0)}`; hacer = () => novedades(b.que);
+    k = `n2:${b.que}:${dia(0)}`; hacer = () => novedades(b.que);
   } else return resp({ error: 'no_valido' }, 400);
 
   try {
@@ -128,8 +144,8 @@ Deno.serve(async (req: Request) => {
     if (p?.error) return resp({ error: p.error }, p.error === 'enlace' ? 403 : 429);
     if (p?.dato) return resp(p.dato);
     if (!TOKEN) { console.error('falta TMDB_TOKEN'); return resp({ error: 'tmdb' }, 503); }
-    const d = await hacer();
-    if (!d.error) await bd('sc360_tmdb_guardar', { p_k: k, p_dato: d }).catch(() => {});
+    const { parcial, ...d } = await hacer();
+    if (!d.error && !parcial) await bd('sc360_tmdb_guardar', { p_k: k, p_dato: d }).catch(() => {});
     return resp(d, d.error ? 404 : 200);
   } catch (e) {
     console.error(e instanceof Error ? e.message : 'error');

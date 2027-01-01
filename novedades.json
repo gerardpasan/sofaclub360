@@ -1,5 +1,15 @@
 [
  {
+  "version": "1.3.0",
+  "fecha": "01/01/2027",
+  "titulo": "Dónde se ve cada cosa, sin abrir la ficha",
+  "cambios": [
+   "En tus listas, en la búsqueda y en Descubrir ves en qué plataformas de España está cada título.",
+   "Si solo está en alquiler o compra, también te lo dice.",
+   "Se tienen en cuenta las plataformas gratuitas."
+  ]
+ },
+ {
   "version": "1.2.0",
   "fecha": "01/01/2027",
   "titulo": "Avisos en el móvil",
