@@ -492,3 +492,205 @@ grant execute on function public.sc360_tmdb_pedir to service_role;
 grant execute on function public.sc360_tmdb_guardar to service_role;
 
 select cron.schedule('sc360-limpieza', '37 4 * * *', 'select public.sc360_limpiar();');
+
+-- SofaClub360 1.2: avisos en el móvil
+create table public.sc360_avisos (
+  endpoint text primary key,
+  p256dh text not null,
+  auth text not null,
+  nuevas boolean not null default true,
+  semana boolean not null default true,
+  fechas boolean not null default true,
+  series integer[] not null default '{}',
+  rec jsonb,
+  creado timestamptz not null default now(),
+  usado timestamptz not null default now()
+);
+create index sc360_avisos_usado on public.sc360_avisos (usado);
+create table public.sc360_avisos_env (
+  endpoint text not null references public.sc360_avisos(endpoint) on delete cascade,
+  clave text not null,
+  enviado timestamptz not null default now(),
+  primary key (endpoint, clave)
+);
+create table public.sc360_avisos_series (
+  tmdb integer primary key,
+  titulo text,
+  temp integer,
+  fecha date,
+  mirado timestamptz not null default now()
+);
+create table public.sc360_avisos_fechas (
+  id text primary key,
+  dia text not null check (dia ~ '^[0-1][0-9]-[0-3][0-9]$'),
+  anio integer,
+  titulo text not null,
+  cuerpo text not null,
+  url text not null check (url ~ '^/\?ir=[a-z]{3,12}$'),
+  activo boolean not null default true
+);
+create table public.sc360_avisos_cfg (k text primary key, v jsonb not null);
+alter table public.sc360_avisos enable row level security;
+alter table public.sc360_avisos_env enable row level security;
+alter table public.sc360_avisos_series enable row level security;
+alter table public.sc360_avisos_fechas enable row level security;
+alter table public.sc360_avisos_cfg enable row level security;
+revoke all on public.sc360_avisos, public.sc360_avisos_env, public.sc360_avisos_series, public.sc360_avisos_fechas, public.sc360_avisos_cfg from public, anon, authenticated;
+
+insert into public.sc360_avisos_cfg (k, v) values ('cron', jsonb_build_object('t', encode(extensions.gen_random_bytes(32), 'hex')));
+insert into public.sc360_avisos_fechas (id, dia, titulo, cuerpo, url) values
+ ('premios', '01-15', '🏆 Temporada de premios', 'Goya, Óscar… Ponte al día con las que ya han ganado.', '/?ir=premios'),
+ ('valentin', '02-14', '💛 Plan de dos', 'Una peli, un sofá y el móvil en silencio. ¿Elegimos?', '/?ir=noche'),
+ ('verano', '07-03', '🌅 Noches de verano', 'Ventana abierta y una serie corta. Tengo propuestas para ti.', '/?ir=descubrir'),
+ ('halloween', '10-31', '🎃 Noche de miedo', '¿Quién se tapa primero los ojos con el cojín?', '/?ir=noche'),
+ ('navidad', '12-20', '🎄 Huele a peli navideña', 'Invita a la lista a quien esté en casa y elegid entre todos.', '/?ir=noche'),
+ ('ranking', '12-30', '🏅 ¿Tu mejor peli del año?', 'Mira tu ranking y mándaselo a quien lo discute todo.', '/?ir=ranking');
+
+create function public.sc360_avisos_ok(p_token text) returns boolean
+language sql stable security definer set search_path to '' as $$
+  select coalesce(p_token is not null and p_token = (select v->>'t' from public.sc360_avisos_cfg where k = 'cron'), false)
+$$;
+
+create function public.sc360_avisos_sub_ok(s jsonb) returns boolean
+language plpgsql immutable set search_path to '' as $$
+declare ep text := s->>'endpoint'; h text;
+begin
+  if ep is null or length(ep) > 1000 or ep !~ '^https://[A-Za-z0-9.-]+/' then return false; end if;
+  h := lower(substring(ep from '^https://([A-Za-z0-9.-]+)/'));
+  if not (h = 'fcm.googleapis.com' or h = 'updates.push.services.mozilla.com' or h like '%.push.services.mozilla.com'
+    or h = 'web.push.apple.com' or h like '%.push.apple.com' or h like '%.notify.windows.com') then return false; end if;
+  return coalesce((s->'keys'->>'p256dh') ~ '^[A-Za-z0-9_-]{80,100}$' and (s->'keys'->>'auth') ~ '^[A-Za-z0-9_-]{16,30}$', false);
+end $$;
+
+-- Públicas
+create function public.sc360_avisos_vapid() returns jsonb
+language sql stable security definer set search_path to '' as $$
+  select jsonb_build_object('clave', (select v->>'pub' from public.sc360_avisos_cfg where k = 'vapid'))
+$$;
+
+create function public.sc360_avisos_alta(p_sub jsonb, p_nuevas boolean, p_semana boolean, p_fechas boolean, p_series integer[], p_rec jsonb) returns jsonb
+language plpgsql security definer set search_path to '' as $$
+declare ep text; au text; viejo text; r jsonb; t text;
+begin
+  if not public.sc360_avisos_sub_ok(p_sub) then return jsonb_build_object('error', 'no_valido'); end if;
+  if coalesce(cardinality(p_series), 0) > 150 or exists (select 1 from unnest(p_series) x where x is null or x < 1) then return jsonb_build_object('error', 'no_valido'); end if;
+  if not public.sc360_tope('avisos:' || public.sc360_conexion(), 200, 86400) then return jsonb_build_object('error', 'tope'); end if;
+  t := public.sc360_txt(p_rec->>'t', 120);
+  if t is not null then r := jsonb_strip_nulls(jsonb_build_object('t', t, 'por', public.sc360_txt(p_rec->>'por', 120))); end if;
+  ep := p_sub->>'endpoint'; au := p_sub->'keys'->>'auth';
+  select a.auth into viejo from public.sc360_avisos a where a.endpoint = ep;
+  if viejo is not null and viejo <> au then return jsonb_build_object('error', 'no_valido'); end if;
+  if viejo is null and ((select count(*) from public.sc360_avisos) >= 20000 or public.sc360_lleno()) then return jsonb_build_object('error', 'lleno'); end if;
+  insert into public.sc360_avisos (endpoint, p256dh, auth, nuevas, semana, fechas, series, rec)
+  values (ep, p_sub->'keys'->>'p256dh', au, coalesce(p_nuevas, true), coalesce(p_semana, true), coalesce(p_fechas, true), coalesce(p_series, '{}'), r)
+  on conflict (endpoint) do update set nuevas = excluded.nuevas, semana = excluded.semana, fechas = excluded.fechas, series = excluded.series, rec = excluded.rec, usado = now();
+  return jsonb_build_object('ok', true);
+end $$;
+
+create function public.sc360_avisos_baja(p_endpoint text, p_auth text) returns jsonb
+language plpgsql security definer set search_path to '' as $$
+begin
+  delete from public.sc360_avisos where endpoint = p_endpoint and auth = p_auth;
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- Para la función del servidor sc360-push (con el código de la tarea programada)
+create function public.sc360_avisos_clave(p_token text, p_v jsonb default null) returns jsonb
+language plpgsql security definer set search_path to '' as $$
+begin
+  if not public.sc360_avisos_ok(p_token) then raise exception 'no autorizado'; end if;
+  if p_v is not null then insert into public.sc360_avisos_cfg (k, v) values ('vapid', p_v) on conflict (k) do nothing; end if;
+  return (select v from public.sc360_avisos_cfg where k = 'vapid');
+end $$;
+
+create function public.sc360_avisos_mirar(p_token text) returns jsonb
+language plpgsql security definer set search_path to '' as $$
+begin
+  if not public.sc360_avisos_ok(p_token) then raise exception 'no autorizado'; end if;
+  return (select coalesce(jsonb_agg(q.id), '[]'::jsonb) from (
+    select s.id from (select distinct unnest(a.series) id from public.sc360_avisos a where a.nuevas) s
+    left join public.sc360_avisos_series m on m.tmdb = s.id
+    where m.tmdb is null or m.mirado < now() - interval '20 hours'
+    order by m.mirado nulls first limit 40) q);
+end $$;
+
+create function public.sc360_avisos_series_poner(p_token text, p_series jsonb) returns void
+language plpgsql security definer set search_path to '' as $$
+begin
+  if not public.sc360_avisos_ok(p_token) then raise exception 'no autorizado'; end if;
+  insert into public.sc360_avisos_series (tmdb, titulo, temp, fecha, mirado)
+  select (x->>'id')::integer, public.sc360_txt(x->>'titulo', 120), (x->>'temp')::integer, (x->>'fecha')::date, now() from jsonb_array_elements(p_series) x
+  on conflict (tmdb) do update set titulo = excluded.titulo, temp = excluded.temp, fecha = excluded.fecha, mirado = now();
+end $$;
+
+create function public.sc360_avisos_caducadas(p_token text, p_endpoints text[]) returns void
+language plpgsql security definer set search_path to '' as $$
+begin
+  if not public.sc360_avisos_ok(p_token) then raise exception 'no autorizado'; end if;
+  delete from public.sc360_avisos where endpoint = any(p_endpoints);
+end $$;
+
+-- Qué toca enviar ahora (hora de Madrid): como mucho uno al día por móvil
+create function public.sc360_avisos_pendientes(ahora timestamptz default now()) returns table (endpoint text, p256dh text, auth text, clave text, titulo text, cuerpo text, url text)
+language sql stable security definer set search_path to '' as $$
+  with h as (select (ahora at time zone 'Europe/Madrid') l),
+  c as (
+    select a.endpoint, a.p256dh, a.auth, 1 p, 's:' || s.tmdb || ':' || s.temp clave, '📺 Temporada ' || s.temp || ' de «' || s.titulo || '»' titulo,
+      case when s.fecha = h.l::date then 'Se estrena hoy. Ve calentando el sofá.' else 'Ya se ha estrenado. Ve calentando el sofá.' end cuerpo, '/?ir=viendo' url
+    from h, public.sc360_avisos a join public.sc360_avisos_series s on s.tmdb = any(a.series)
+    where a.nuevas and s.temp > 1 and s.titulo is not null and s.fecha between h.l::date - 1 and h.l::date and extract(hour from h.l) between 17 and 21
+    union all
+    select a.endpoint, a.p256dh, a.auth, 2, 'w:' || h.l::date, '🎬 Para este viernes: «' || (a.rec->>'t') || '»',
+      coalesce('Porque te gustó «' || (a.rec->>'por') || '». ', '') || 'Toca para ver más propuestas.', '/?ir=descubrir'
+    from h, public.sc360_avisos a where a.semana and a.rec ? 't' and extract(isodow from h.l) = 5 and extract(hour from h.l) between 18 and 20
+    union all
+    select a.endpoint, a.p256dh, a.auth, 3, 'f:' || f.id || ':' || extract(year from h.l), f.titulo, f.cuerpo, f.url
+    from h, public.sc360_avisos a cross join public.sc360_avisos_fechas f
+    where a.fechas and f.activo and f.dia = to_char(h.l, 'MM-DD') and (f.anio is null or f.anio = extract(year from h.l)) and extract(hour from h.l) between 12 and 14),
+  n as (select c.*, row_number() over (partition by c.endpoint order by c.p, c.clave) r from c, h
+    where not exists (select 1 from public.sc360_avisos_env e where e.endpoint = c.endpoint and (e.clave = c.clave or (e.enviado at time zone 'Europe/Madrid')::date = h.l::date)))
+  select n.endpoint, n.p256dh, n.auth, n.clave, n.titulo, n.cuerpo, n.url from n where n.r = 1 limit 400
+$$;
+
+create function public.sc360_avisos_trabajo(p_token text) returns jsonb
+language plpgsql security definer set search_path to '' as $$
+declare r jsonb;
+begin
+  if not public.sc360_avisos_ok(p_token) then raise exception 'no autorizado'; end if;
+  with p as materialized (select * from public.sc360_avisos_pendientes()),
+  i as (insert into public.sc360_avisos_env (endpoint, clave) select p.endpoint, p.clave from p on conflict do nothing returning endpoint, clave),
+  u as (update public.sc360_avisos a set rec = null from i where a.endpoint = i.endpoint and i.clave like 'w:%' returning 1)
+  select coalesce(jsonb_agg(jsonb_build_object('endpoint', p.endpoint, 'p256dh', p.p256dh, 'auth', p.auth, 'title', p.titulo, 'body', p.cuerpo, 'url', p.url, 'tag', 'sc360-' || split_part(p.clave, ':', 1) || split_part(p.clave, ':', 2))), '[]'::jsonb)
+  into r from i join p on p.endpoint = i.endpoint and p.clave = i.clave;
+  return r;
+end $$;
+
+create function public.sc360_avisos_lanzar() returns void
+language plpgsql security definer set search_path to '' as $$
+begin
+  perform net.http_post(url := 'https://tvfcohlmputcscmqyllw.supabase.co/functions/v1/sc360-push',
+    headers := jsonb_build_object('Content-Type', 'application/json', 'x-sc360', (select v->>'t' from public.sc360_avisos_cfg where k = 'cron')),
+    body := '{}'::jsonb, timeout_milliseconds := 25000);
+end $$;
+
+create or replace function public.sc360_limpiar() returns integer
+language plpgsql security definer set search_path to '' as $$
+declare k integer;
+begin
+  delete from public.sc360_listas where vista < now() - interval '18 months';
+  get diagnostics k = row_count;
+  delete from public.sc360_rankings r where not exists (select 1 from public.sc360_rankings_listas g where g.ranking = r.id);
+  delete from public.sc360_cache where creado < now() - interval '7 days';
+  delete from public.sc360_limites where desde < now() - interval '2 days';
+  delete from public.sc360_avisos where usado < now() - interval '6 months';
+  delete from public.sc360_avisos_env where enviado < now() - interval '60 days';
+  delete from public.sc360_avisos_series where mirado < now() - interval '30 days';
+  return k;
+end $$;
+
+revoke all on function public.sc360_avisos_ok(text), public.sc360_avisos_sub_ok(jsonb), public.sc360_avisos_vapid(), public.sc360_avisos_alta(jsonb,boolean,boolean,boolean,integer[],jsonb), public.sc360_avisos_baja(text,text),
+  public.sc360_avisos_clave(text,jsonb), public.sc360_avisos_mirar(text), public.sc360_avisos_series_poner(text,jsonb), public.sc360_avisos_caducadas(text,text[]), public.sc360_avisos_pendientes(timestamptz),
+  public.sc360_avisos_trabajo(text), public.sc360_avisos_lanzar(), public.sc360_limpiar() from public, anon, authenticated;
+grant execute on function public.sc360_avisos_vapid(), public.sc360_avisos_alta(jsonb,boolean,boolean,boolean,integer[],jsonb), public.sc360_avisos_baja(text,text) to anon;
+grant execute on function public.sc360_avisos_clave(text,jsonb), public.sc360_avisos_mirar(text), public.sc360_avisos_series_poner(text,jsonb), public.sc360_avisos_caducadas(text,text[]), public.sc360_avisos_trabajo(text) to service_role;
+select cron.schedule('sc360-avisos', '4 * * * *', 'select public.sc360_avisos_lanzar() where exists (select 1 from public.sc360_avisos);');

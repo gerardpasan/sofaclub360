@@ -1,5 +1,16 @@
 [
  {
+  "version": "1.2.0",
+  "fecha": "01/01/2027",
+  "titulo": "Avisos en el móvil",
+  "cambios": [
+   "Te aviso el día que sale una temporada nueva de las series que sigues.",
+   "Cada viernes, una propuesta para el sofá según lo que te gusta.",
+   "Algún recordatorio en fechas señaladas: premios, Halloween, Navidad…",
+   "Tú decides: están apagados hasta que los enciendas, cada tipo se quita por separado y nunca llega más de uno al día."
+  ]
+ },
+ {
   "version": "1.1.0",
   "fecha": "01/01/2027",
   "titulo": "Descubre qué ver",
