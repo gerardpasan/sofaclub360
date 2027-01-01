@@ -39,4 +39,5 @@ Este producto usa la API de TMDB, pero TMDB no lo respalda ni lo certifica. Los 
 
 ## Historial de versiones
 
+- **1.0.1** (01/01/2027): resumen sin cortes y plataformas sin repetir.
 - **1.0.0** (01/01/2027): primera versión.

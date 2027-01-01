@@ -1,5 +1,5 @@
 // SofaClub360. Sube VERSION a la vez que la de app.js, index.html (?v=) y novedades.json.
-const VERSION='1.0.0',CACHE='sofaclub360-'+VERSION,CARTELES='sofaclub360-carteles';
+const VERSION='1.0.1',CACHE='sofaclub360-'+VERSION,CARTELES='sofaclub360-carteles';
 const V='?v='+VERSION;
 const CORE=['./','app.css'+V,'app.js'+V,'ejemplo.js'+V,'aviso360.js'+V,'privacidad360.js'+V,'uso360.js'+V,'novedades.json','manifest.webmanifest','tmdb.svg','fuentes/figtree.woff2','fuentes/bricolage.woff2','icon-192.png','icon-512.png','maskable-192.png','maskable-512.png','apple-touch-icon.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>Promise.all(CORE.map(u=>c.add(new Request(u,{cache:'reload'})).catch(()=>null)))).then(()=>self.skipWaiting())));

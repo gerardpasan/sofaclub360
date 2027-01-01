@@ -1,7 +1,7 @@
 /* SofaClub360 · Appsis360 · GpM1978 */
 (function () {
 'use strict';
-const VERSION = '1.0.0', FECHA = '01/01/2027';
+const VERSION = '1.0.1', FECHA = '01/01/2027';
 const API = 'https://tvfcohlmputcscmqyllw.supabase.co', CLAVE_PUB = 'sb_publishable_QvPHDQ6dEvkTzUUj3Rru7Q_FiFBjKiL'; // clave pública
 const WEB = 'https://sofaclub360.appsis360.com/', EJ = window.EJEMPLO360;
 const $ = s => document.querySelector(s), app = $('#app');
@@ -167,6 +167,8 @@ document.addEventListener('error', e => { const i = e.target; if (i.tagName === 
 
 /* ---------- Textos ---------- */
 const juntar = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' y ' + a[a.length - 1];
+const corta = s => s.length < 300 ? s : s.slice(0, s.lastIndexOf(' ', 299)).replace(/[\s.,;:…]+$/, '') + '…'; // TMDB llega recortado a 300 letras
+const PLAT = f => [...new Set(((f && f.plataformas) || []).filter(p => !/ with Ads$| Channel$/i.test(p)))]; // sin variantes de la misma plataforma
 const coma = n => String(Math.round(n * 10) / 10).replace('.', ',');
 const dur = m => m >= 60 ? Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + m % 60 + ' min' : '') : m + ' min';
 const fechaTxt = f => { const d = new Date(f + 'T12:00:00'); return isNaN(d) ? '' : d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' }); };
@@ -266,7 +268,7 @@ function resultados() {
   return h`<ul class="lista">${Q.res.map((r, i) => { const ya = D(l).titulos.find(t => t.tipo === r.tipo && t.tmdb === r.tmdb); return h`<li class="it">${cartel(r)}<div class="d"><b>${r.titulo}</b><span>${meta({ tipo: r.tipo, anio: r.anio })}</span>${ya ? h`<button class="txt" data-a="ver" data-v="${ya.id}">Ya está en ${ESTADOS.find(e => e[0] === ya.estado)[1]}</button>` : h`<button class="mini" data-a="elegir" data-v="${i}" aria-label="Añadir ${r.titulo}">Añadir</button>`}</div></li>`; })}</ul>`;
 }
 V.anadir = () => { const r = P.r, mano = !r.tmdb; return h`${cab(mano ? 'Apuntar a mano' : 'Dónde la apuntamos', 'buscar')}<main><form data-f="anadir">
-  ${mano ? h`<div class="campo"><label for="tit">Título</label><input id="tit" name="tit" type="text" maxlength="120" required value="${B.tit ?? ''}"></div><div class="chips" role="group" aria-label="Tipo">${[['serie', 'Serie'], ['peli', 'Película']].map(x => chip(x[1], (B.tipo || 'peli') === x[0], 'bor', 'tipo', x[0]))}</div>` : h`<div class="fic">${cartel(r)}<div><h2>${r.titulo}</h2><p class="nota">${meta(r)}</p></div></div>${r.sinopsis && h`<p class="nota">${r.sinopsis}</p>`}`}
+  ${mano ? h`<div class="campo"><label for="tit">Título</label><input id="tit" name="tit" type="text" maxlength="120" required value="${B.tit ?? ''}"></div><div class="chips" role="group" aria-label="Tipo">${[['serie', 'Serie'], ['peli', 'Película']].map(x => chip(x[1], (B.tipo || 'peli') === x[0], 'bor', 'tipo', x[0]))}</div>` : h`<div class="fic">${cartel(r)}<div><h2>${r.titulo}</h2><p class="nota">${meta(r)}</p></div></div>${r.sinopsis && h`<p class="nota">${corta(r.sinopsis)}</p>`}`}
   <div class="campo"><span class="et">¿Dónde la ponemos?</span><div class="chips" role="group" aria-label="Estado">${ESTADOS.map(x => chip(x[1], (B.estado || 'pendiente') === x[0], 'bor', 'estado', x[0]))}</div></div>
   <div class="campo"><label for="rec">¿Quién la recomendó? (opcional)</label><input id="rec" name="rec" type="text" maxlength="60" placeholder="Por ejemplo, mi hermana" value="${B.rec ?? r.recomienda ?? ''}"></div>
   <button class="btn">${B.estado === 'vista' ? 'Apuntar y opinar' : 'Apuntar en ' + ESTADOS.find(x => x[0] === (B.estado || 'pendiente'))[1]}</button></form></main>${pie()}`; };
@@ -280,7 +282,7 @@ V.titulo = () => {
   const l = L(), t = l && tit(l, P.id); if (!t) return h`${cab('No está')}<main><div class="tar"><p>Alguien ha quitado este título de la lista.</p></div><button class="btn" data-a="ir" data-v="lista">Volver a la lista</button></main>${pie()}`;
   const d = D(l), f = ficha(l, t), mia = opi(l, t.id, l.persona), m = media(l, t), ops = d.personas.map(p => opinion(l, t, p)).filter(Boolean), faltan = d.personas.filter(p => { const o = opi(l, t.id, p.id); return !o || !o.visto; }), he = mia && (mia.visto || mia.nota);
   const an = d.personas.find(p => p.id === t.anadio);
-  return h`${cab(t.titulo)}<main><div class="fic">${cartel(t, 'g')}<div><p>${meta(t)}</p>${f && f.sinopsis && h`<p class="nota peq">${f.sinopsis}</p>`}${f && f.plataformas && f.plataformas.length > 0 && h`<p class="nota peq">En España: ${f.plataformas.slice(0, 4).join(', ')}${!l.ejemplo && h` <span class="min">(datos de JustWatch)</span>`}</p>`}<p class="nota peq">${t.recomienda ? 'La recomienda ' + t.recomienda : an ? 'La añadió ' + an.nombre : ''}</p></div></div>
+  return h`${cab(t.titulo)}<main><div class="fic">${cartel(t, 'g')}<div><p>${meta(t)}</p>${f && f.sinopsis && h`<p class="nota peq">${f.sinopsis}</p>`}${PLAT(f).length > 0 && h`<p class="nota peq">En España: ${PLAT(f).slice(0, 4).join(', ')}${!l.ejemplo && h` <span class="min">(datos de JustWatch)</span>`}</p>`}<p class="nota peq">${t.recomienda ? 'La recomienda ' + t.recomienda : an && d.personas.length > 1 ? 'La añadió ' + an.nombre : ''}</p></div></div>
   <div class="tabs" role="group" aria-label="Estado para toda la lista">${ESTADOS.map(([k, n]) => h`<button aria-pressed="${k === t.estado ? 'true' : 'false'}" data-a="estado" data-v="${k}">${n}</button>`)}</div>
   ${t.tipo === 'serie' && serie(l, t, f, mia)}
   ${m > 0 && h`<div class="media"><span>${d.personas.length > 1 ? 'Media del sofá' : 'Tu nota'}</span><span class="tit">${coma(m)} de 5</span></div>`}
@@ -308,12 +310,12 @@ V.opinar = () => { const l = L(), t = l && tit(l, P.id); if (!t) return V.titulo
 
 /* ---------- ¿Qué vemos esta noche? ---------- */
 function candidatas(l) {
-  return D(l).titulos.filter(t => t.estado === 'pendiente' && (N.tipo === 'todo' || t.tipo === N.tipo) && (!N.corta || t.tipo === 'serie' || (t.duracion && t.duracion <= 120)) && !N.gente.some(p => (opi(l, t.id, p) || {}).visto) && (!N.plat || ((l.ejemplo ? EJ.ficha(t.tipo, t.tmdb) : fichaDe(t.tipo, t.tmdb)) || {}).plataformas?.includes(N.plat)));
+  return D(l).titulos.filter(t => t.estado === 'pendiente' && (N.tipo === 'todo' || t.tipo === N.tipo) && (!N.corta || t.tipo === 'serie' || (t.duracion && t.duracion <= 120)) && !N.gente.some(p => (opi(l, t.id, p) || {}).visto) && (!N.plat || PLAT(l.ejemplo ? EJ.ficha(t.tipo, t.tmdb) : fichaDe(t.tipo, t.tmdb)).includes(N.plat)));
 }
 function sorteo() { const c = candidatas(L()); let r = c.filter(t => !N.salidas.includes(t.id)); if (!r.length) { N.salidas = []; r = c.length > 1 ? c.filter(t => t.id !== N.id) : c; } const t = r[crypto.getRandomValues(new Uint32Array(1))[0] % (r.length || 1)]; N.id = t ? t.id : null; if (t) N.salidas.push(t.id); }
 V.noche = () => {
   const l = L(); if (!N) { N = { gente: D(l).personas.map(p => p.id), tipo: 'todo', corta: false, plat: '', salidas: [], id: null }; sorteo(); D(l).titulos.filter(t => t.estado === 'pendiente').slice(0, 40).forEach(t => ficha(l, t)); }
-  const d = D(l), t = N.id && tit(l, N.id), pl = [...new Set(d.titulos.filter(x => x.estado === 'pendiente' && x.tmdb).flatMap(x => ((l.ejemplo ? EJ.ficha(x.tipo, x.tmdb) : fichaDe(x.tipo, x.tmdb)) || {}).plataformas || []))].sort();
+  const d = D(l), t = N.id && tit(l, N.id), pl = [...new Set(d.titulos.filter(x => x.estado === 'pendiente' && x.tmdb).flatMap(x => PLAT(l.ejemplo ? EJ.ficha(x.tipo, x.tmdb) : fichaDe(x.tipo, x.tmdb))))].sort();
   return h`${cab('¿Qué vemos esta noche?')}<main>${d.personas.length > 1 && h`<p>¿Quién está en el sofá?</p><div class="gente">${d.personas.map(p => h`<button class="per" aria-pressed="${N.gente.includes(p.id) ? 'true' : 'false'}" data-a="ngente" data-v="${p.id}">${coj(p)}<span>${p.nombre}</span></button>`)}</div>`}
   <div class="chips" role="group" aria-label="Filtros">${[['todo', 'Da igual'], ['peli', 'Película'], ['serie', 'Serie']].map(x => chip(x[1], N.tipo === x[0], 'nset', 'tipo', x[0]))}${chip('Menos de 2 h', N.corta, 'ncorta', '')}</div>
   ${pl.length > 0 && h`<div class="chips" role="group" aria-label="Plataforma">${chip('Cualquier plataforma', !N.plat, 'nset', 'plat', '')}${pl.slice(0, 10).map(x => chip(x, N.plat === x, 'nset', 'plat', x))}</div>${!l.ejemplo && h`<p class="min">Plataformas en España, según JustWatch.</p>`}`}

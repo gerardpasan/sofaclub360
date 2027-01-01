@@ -50,7 +50,7 @@ main{flex:1;padding:18px 20px 30px;display:flex;flex-direction:column;gap:14px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{font-size:15px;font-weight:600;min-height:44px;padding:0 15px;border-radius:13px;border:2px solid var(--borde);background:#fff}
 .chip[aria-pressed=true]{background:var(--azul);border-color:var(--azul);color:#fff}
-.gente{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px}
+.gente{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:8px}
 .per{border:2px dashed var(--borde);background:none;border-radius:16px;padding:10px 4px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:600;font-size:15px}
 .per[aria-pressed=true],.per.ok{border:2px solid var(--azul);background:#fff}
 .campo{display:flex;flex-direction:column;gap:6px;border:0;margin:0;padding:0;min-width:0}.campo>label,.campo>.et{font-weight:600}
