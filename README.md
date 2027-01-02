@@ -44,6 +44,7 @@ Este producto usa la API de TMDB, pero TMDB no lo respalda ni lo certifica. Los 
 
 ## Historial de versiones
 
+- **1.6.0** (02/01/2027): ranking de las personas del sofá; al tocar un cojín, su lista queda a la vista; series añadidas a Viendo; los huecos del sofá invitan.
 - **1.5.0** (02/01/2027): filtros de temática, edad, país y plataforma en «¿Qué vemos esta noche?»; la propuesta enseña edad y plataformas.
 - **1.4.0** (02/01/2027): filtros por temática, edad, país, plataforma y actor; edad recomendada; elegir estado al añadir; pie más compacto.
 - **1.3.0** (01/01/2027): plataformas de España en las listas, la búsqueda y Descubrir, con alquiler y gratuitas.

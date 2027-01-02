@@ -1,5 +1,16 @@
 [
  {
+  "version": "1.6.0",
+  "fecha": "02/01/2027",
+  "titulo": "¿Quién ve más en vuestro sofá?",
+  "cambios": [
+   "Nuevo ranking del sofá: puntos por pelis, capítulos y notas puestas. Está en Vista → Rankings.",
+   "Al tocar el cojín de alguien, su lista sube justo debajo del sofá. «Ver todo» o tocarlo otra vez la devuelve entera.",
+   "También salen las series que añadió directamente a Viendo.",
+   "Toca un hueco del sofá para invitar a alguien."
+  ]
+ },
+ {
   "version": "1.5.0",
   "fecha": "02/01/2027",
   "titulo": "Qué ver esta noche, también con niños",
