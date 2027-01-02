@@ -1,5 +1,18 @@
 [
  {
+  "version": "1.4.0",
+  "fecha": "02/01/2027",
+  "titulo": "Filtros, edad recomendada y añadir más rápido",
+  "cambios": [
+   "Nuevo botón de filtros en tu lista, en la búsqueda y en Descubrir: temática, edad, país y, para buscar, actor o actriz.",
+   "Ves la edad recomendada de cada título junto a las plataformas.",
+   "Al añadir eliges al momento si queda en Pendiente, si la estás viendo o si ya la has visto.",
+   "Toca el cojín de alguien y verás solo lo suyo. Tócalo otra vez y vuelve todo.",
+   "Si alguien ya ha votado, la nota media sale en la propia lista.",
+   "El pie ocupa la mitad y deja más pantalla para la lista."
+  ]
+ },
+ {
   "version": "1.3.0",
   "fecha": "01/01/2027",
   "titulo": "Dónde se ve cada cosa, sin abrir la ficha",
