@@ -1,5 +1,14 @@
 [
  {
+  "version": "1.5.0",
+  "fecha": "02/01/2027",
+  "titulo": "Qué ver esta noche, también con niños",
+  "cambios": [
+   "En «¿Qué vemos esta noche?» ya puedes elegir temática, edad recomendada, país y plataforma con el botón de filtros.",
+   "La propuesta enseña la edad recomendada y en qué plataformas está."
+  ]
+ },
+ {
   "version": "1.4.0",
   "fecha": "02/01/2027",
   "titulo": "Filtros, edad recomendada y añadir más rápido",

@@ -97,6 +97,7 @@ button.coj{border:0;padding:0;width:44px;height:44px}button.coj[aria-pressed=tru
 summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center;justify-content:center;color:var(--enl);text-decoration:underline}
 .s1{fill:var(--s1)}.s2{fill:var(--s2)}.s3{fill:var(--s3)}progress::-webkit-progress-value{background:var(--s2)}progress::-moz-progress-bar{background:var(--s2)}html[data-pal=noche] .s360{box-shadow:none}
 .it .d .dv{display:flex;align-items:center;gap:6px;min-height:21px;font-weight:600;color:var(--azul)}.dv svg{flex:none;color:var(--enl)}.dv span{min-width:0}.dv .no{font-weight:400;color:var(--gris)}
+.noc .dv{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;font-weight:600;color:#fff}.noc .dv svg{color:#ffcc00}.noc .dv .no{color:#d5def0}.chips .fb{margin-left:auto}
 .pie span{white-space:nowrap;margin:0 4px}@media(max-width:350px){.pie nav{gap:0 9px}.pie nav a,.pie nav button{font-size:13px}}
 .cf{display:flex;align-items:center;gap:6px}.cf .tabs{flex:1;min-width:0}.fb{position:relative;flex:none;width:46px;height:46px;border-radius:13px;color:var(--enl);display:flex;align-items:center;justify-content:center}.fb i{position:absolute;top:2px;right:1px;min-width:19px;height:19px;border-radius:10px;background:#ffcc00;color:#002b66;font:700 12px/19px Figtree,sans-serif;text-align:center}
 .lin .fb{margin:0 -8px 0 -4px;height:50px}.rf{margin:-6px 0 -4px}.rf .txt{min-height:32px;text-decoration:underline}

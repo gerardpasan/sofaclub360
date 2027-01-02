@@ -1,7 +1,7 @@
 /* SofaClub360 · Appsis360 · GpM1978 */
 (function () {
 'use strict';
-const VERSION = '1.4.0', FECHA = '02/01/2027';
+const VERSION = '1.5.0', FECHA = '02/01/2027';
 const API = 'https://tvfcohlmputcscmqyllw.supabase.co', CLAVE_PUB = 'sb_publishable_QvPHDQ6dEvkTzUUj3Rru7Q_FiFBjKiL'; // clave pública
 const WEB = 'https://sofaclub360.appsis360.com/', EJ = window.EJEMPLO360;
 const $ = s => document.querySelector(s), app = $('#app');
@@ -147,8 +147,8 @@ const PAISES = ['ES', 'DE', 'AR', 'AU', 'BE', 'BR', 'CA', 'CL', 'CN', 'CO', 'KR'
 let nomPais = c => c; try { const d = new Intl.DisplayNames(['es'], { type: 'region' }); nomPais = c => d.of(c); } catch (e) { /* navegador antiguo: se queda el código */ }
 const EDADES = [['0', 'Todos los públicos'], ['7', 'Hasta 7 años'], ['12', 'Hasta 12 años'], ['16', 'Hasta 16 años']];
 const TIPOS = [['serie', 'Series'], ['peli', 'Películas']];
-const CAMPOS = { lista: ['tipo', 'gen', 'edad', 'pais', 'plat', 'actor'], buscar: ['tipo', 'gen', 'edad', 'pais', 'actor'], descubrir: ['tipo', 'gen', 'edad', 'pais'] };
-const FI = { lista: {}, buscar: {}, descubrir: {} }; // se olvidan al cerrar la app
+const CAMPOS = { lista: ['tipo', 'gen', 'edad', 'pais', 'plat', 'actor'], buscar: ['tipo', 'gen', 'edad', 'pais', 'actor'], descubrir: ['tipo', 'gen', 'edad', 'pais'], noche: ['gen', 'edad', 'pais', 'plat'] };
+const FI = { lista: {}, buscar: {}, descubrir: {}, noche: {} }; // se olvidan al cerrar la app
 const cuantos = f => Object.keys(f).filter(k => f[k]).length;
 const llano = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 function pasa(x, f) { // x: título con los datos de TMDB
@@ -162,7 +162,7 @@ const resumen = d => cuantos(FI[d]) ? h`<p class="nota peq rf">${textoFiltro(FI[
 const conFicha = (l, t) => Object.assign({}, l.ejemplo ? EJ.ficha(t.tipo, t.tmdb) : fichaDe(t.tipo, t.tmdb), { tipo: t.tipo });
 function filtrar(d) {
   const f = FI[d], l = L(), sel = (id, nom, todo, ops) => h`<div class="campo"><label for="f-${id}">${nom}</label><select id="f-${id}" name="${id}"><option value="">${todo}</option>${ops.map(o => h`<option value="${o[0]}" ${f[id] === o[0] ? h`selected` : ''}>${o[1]}</option>`)}</select></div>`;
-  const plats = d === 'lista' ? [...new Set(D(l).titulos.filter(t => t.tmdb).flatMap(t => PLAT(conFicha(l, t))))].sort().map(p => [p, p]) : [];
+  const plats = d === 'lista' || d === 'noche' ? [...new Set(D(l).titulos.filter(t => t.tmdb && (d === 'lista' || t.estado === 'pendiente')).flatMap(t => PLAT(conFicha(l, t))))].sort().map(p => [p, p]) : [];
   const piezas = { tipo: () => sel('tipo', 'Qué', 'Todo', TIPOS), gen: () => sel('gen', 'Temática', 'Todas', GEN), edad: () => sel('edad', 'Edad', 'Cualquiera', EDADES), pais: () => sel('pais', 'País', 'Todos', PAISES.map(c => [c, nomPais(c)]).sort((a, b) => a[0] === 'ES' ? -1 : b[0] === 'ES' ? 1 : a[1].localeCompare(b[1]))), plat: () => plats.length ? sel('plat', 'Plataforma', 'Todas', plats) : '', actor: () => h`<div class="campo ${plats.length ? '' : 'todo'}"><label for="f-actor">Actor o actriz</label><input id="f-actor" name="actor" type="text" maxlength="60" autocomplete="off" enterkeyhint="done" value="${f.actor || ''}"></div>` };
   const v = $('#dlg'); v.innerHTML = h`<form method="dialog" class="ff"><h2 tabindex="-1" autofocus>Filtros</h2><div class="duo">${CAMPOS[d].map(c => piezas[c]())}</div><p class="min">La edad es la oficial de España o, si falta, la de Alemania. Los títulos sin edad no salen al filtrar por ella.</p><div class="dos"><button class="btn s" value="quitar">Quitar</button><button class="btn" value="si">Ver</button></div></form>`.s;
   const form = v.querySelector('form'); form.querySelector('#f-actor') && form.querySelector('#f-actor').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); v.close('si'); } });
@@ -170,12 +170,14 @@ function filtrar(d) {
   v.onclose = () => { if (v.returnValue === 'si') CAMPOS[d].forEach(c => { const e = form.elements[c]; f[c] = e ? e.value.trim() : ''; }); else if (v.returnValue === 'quitar') FI[d] = {}; else return; trasFiltro(d); };
   v.showModal();
 }
-function trasFiltro(d) { probadas.clear(); if (d === 'buscar' && (Q.todos || Q.q.length > 1 || cuantos(FI.buscar))) buscar(); else pintar(); }
+function trasFiltro(d) { probadas.clear(); if (d === 'buscar' && (Q.todos || Q.q.length > 1 || cuantos(FI.buscar))) buscar(); else { if (d === 'noche') { N.salidas = []; sorteo(); } pintar(); } }
 // Al filtrar la lista hacen falta los datos de todos sus títulos: se piden los que falten, de cuatro en cuatro
 const probadas = new Set();
+const filtrando = () => (P.v === 'lista' || P.v === 'noche') && cuantos(FI[P.v]) > 0;
+const sinDatos = (l, e) => l.ejemplo ? [] : D(l).titulos.filter(t => t.tmdb && t.estado === e && !fichaDe(t.tipo, t.tmdb));
 function pedirFaltan() {
-  const l = L(); if (!l || l.ejemplo || P.v !== 'lista' || !cuantos(FI.lista)) return;
-  D(l).titulos.filter(t => t.tmdb && t.estado === (P.tab || 'pendiente') && !fichaDe(t.tipo, t.tmdb) && !probadas.has(clave(t))).forEach(t => { probadas.add(clave(t)); colaDonde.push(clave(t)); }); sigueDonde();
+  const l = L(); if (!l || l.ejemplo || !filtrando()) return;
+  sinDatos(l, P.v === 'lista' && P.tab || 'pendiente').filter(t => !probadas.has(clave(t))).forEach(t => { probadas.add(clave(t)); colaDonde.push(clave(t)); }); sigueDonde();
 }
 // ¿Pendiente, Viendo o Vista? Un toque y a seguir
 function colocar(r) {
@@ -264,7 +266,7 @@ function sigueDonde() { // de cuatro en cuatro
   while (enDonde < 4 && colaDonde.length) {
     const k = colaDonde.shift(), [tipo, id] = k.split(':'), pinta = () => { const f = fichaDe(tipo, id); if (f) app.querySelectorAll('[data-w="' + k + '"]').forEach(e => { e.innerHTML = val(textoDonde(f)); }); };
     if (fichaDe(tipo, id)) { pinta(); continue; }
-    enDonde++; let hecho = false; const fin = () => { if (!hecho) { hecho = true; enDonde--; sigueDonde(); if (!enDonde && !colaDonde.length && P.v === 'lista' && cuantos(FI.lista) && !$('#dlg').open) pintar(); } };
+    enDonde++; let hecho = false; const fin = () => { if (!hecho) { hecho = true; enDonde--; sigueDonde(); if (!enDonde && !colaDonde.length && filtrando() && !$('#dlg').open) pintar(); } };
     traer(l, k, { accion: 'ficha', tipo, id: Number(id) }, () => { pinta(); fin(); }); setTimeout(fin, 4000);
   }
 }
@@ -453,16 +455,16 @@ V.recomendar = () => h`${cab('Compartir la app', E.listas.length ? 'lista' : 'in
 
 /* ---------- ¿Qué vemos esta noche? ---------- */
 function candidatas(l) {
-  return D(l).titulos.filter(t => t.estado === 'pendiente' && (N.tipo === 'todo' || t.tipo === N.tipo) && (!N.corta || t.tipo === 'serie' || (t.duracion && t.duracion <= 120)) && !N.gente.some(p => (opi(l, t.id, p) || {}).visto) && (!N.plat || PLAT(l.ejemplo ? EJ.ficha(t.tipo, t.tmdb) : fichaDe(t.tipo, t.tmdb)).includes(N.plat)));
+  return D(l).titulos.filter(t => t.estado === 'pendiente' && (N.tipo === 'todo' || t.tipo === N.tipo) && (!N.corta || t.tipo === 'serie' || (t.duracion && t.duracion <= 120)) && !N.gente.some(p => (opi(l, t.id, p) || {}).visto) && (!cuantos(FI.noche) || pasa(conFicha(l, t), FI.noche)));
 }
 function sorteo() { const c = candidatas(L()); let r = c.filter(t => !N.salidas.includes(t.id)); if (!r.length) { N.salidas = []; r = c.length > 1 ? c.filter(t => t.id !== N.id) : c; } const t = r[crypto.getRandomValues(new Uint32Array(1))[0] % (r.length || 1)]; N.id = t ? t.id : null; if (t) N.salidas.push(t.id); }
 V.noche = () => {
-  const l = L(); if (!N) { N = { gente: D(l).personas.map(p => p.id), tipo: 'todo', corta: false, plat: '', salidas: [], id: null }; sorteo(); D(l).titulos.filter(t => t.estado === 'pendiente').slice(0, 40).forEach(t => ficha(l, t)); }
-  const d = D(l), t = N.id && tit(l, N.id), pl = [...new Set(d.titulos.filter(x => x.estado === 'pendiente' && x.tmdb).flatMap(x => PLAT(l.ejemplo ? EJ.ficha(x.tipo, x.tmdb) : fichaDe(x.tipo, x.tmdb))))].sort();
+  const l = L(); if (!N) { N = { gente: D(l).personas.map(p => p.id), tipo: 'todo', corta: false, salidas: [], id: null }; sorteo(); D(l).titulos.filter(t => t.estado === 'pendiente').slice(0, 40).forEach(t => ficha(l, t)); }
+  if (!N.id) sorteo(); // los datos para filtrar pueden llegar después
+  const d = D(l), t = N.id && tit(l, N.id), espera = cuantos(FI.noche) && sinDatos(l, 'pendiente').some(x => !probadas.has(clave(x)) || enDonde || colaDonde.length);
   return h`${cab('¿Qué vemos esta noche?')}<main>${d.personas.length > 1 && h`<p>¿Quién está en el sofá?</p><div class="gente">${d.personas.map(p => h`<button class="per" aria-pressed="${N.gente.includes(p.id) ? 'true' : 'false'}" data-a="ngente" data-v="${p.id}">${coj(p)}<span>${p.nombre}</span></button>`)}</div>`}
-  <div class="chips" role="group" aria-label="Filtros">${[['todo', 'Da igual'], ['peli', 'Película'], ['serie', 'Serie']].map(x => chip(x[1], N.tipo === x[0], 'nset', 'tipo', x[0]))}${chip('Menos de 2 h', N.corta, 'ncorta', '')}</div>
-  ${pl.length > 0 && h`<div class="chips" role="group" aria-label="Plataforma">${chip('Cualquier plataforma', !N.plat, 'nset', 'plat', '')}${pl.slice(0, 10).map(x => chip(x, N.plat === x, 'nset', 'plat', x))}</div>${!l.ejemplo && h`<p class="min">Plataformas en España, según JustWatch.</p>`}`}
-  ${t ? h`<section class="noc" aria-live="polite">${cartel(t, 'xg')}<h2>${t.titulo}</h2><p>${meta(t)}. ${t.recomienda ? 'La recomienda ' + t.recomienda + '. ' : ''}${d.personas.length > 1 ? 'No la ha visto nadie de los que estáis.' : ''}</p><button class="btn y" data-a="lavemos">La vemos</button><button class="btn h" data-a="otra">Propón otra</button></section>` : h`<div class="tar"><h2>Nada que encaje</h2><p class="nota">Quita algún filtro o añade más títulos a Pendiente.</p><button class="btn" data-a="ir" data-v="buscar">Añadir serie o película</button></div>`}</main>${pie()}`;
+  <div class="chips" role="group" aria-label="Filtros">${[['todo', 'Da igual'], ['peli', 'Película'], ['serie', 'Serie']].map(x => chip(x[1], N.tipo === x[0], 'nset', 'tipo', x[0]))}${chip('Menos de 2 h', N.corta, 'ncorta', '')}${btnFiltro('noche')}</div>${resumen('noche')}
+  ${t ? h`<section class="noc" aria-live="polite">${cartel(t, 'xg')}<h2>${t.titulo}</h2><p>${meta(t)}. ${t.recomienda ? 'La recomienda ' + t.recomienda + '. ' : ''}${d.personas.length > 1 ? 'No la ha visto nadie de los que estáis.' : ''}</p>${dondeVer(l, t)}<button class="btn y" data-a="lavemos">La vemos</button><button class="btn h" data-a="otra">Propón otra</button></section>${!l.ejemplo && t.tmdb && h`<p class="min">Plataformas en España, según JustWatch.</p>`}` : espera ? h`<p class="nota" role="status">Buscando entre tus títulos…</p>` : h`<div class="tar"><h2>Nada que encaje</h2><p class="nota">Quita algún filtro o añade más títulos a Pendiente.</p><button class="btn" data-a="ir" data-v="buscar">Añadir serie o película</button></div>`}</main>${pie()}`;
 };
 
 /* ---------- Ranking ---------- */
