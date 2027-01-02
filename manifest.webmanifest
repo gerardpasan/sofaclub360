@@ -1,7 +1,7 @@
 {
  "name": "SofaClub360",
  "short_name": "SofaClub360",
- "description": "Series y películas vistas y pendientes, en listas compartidas con tu gente. Sin cuentas.",
+ "description": "Series y pelis en listas compartidas con tu gente: notas, ranking del sofá, propuestas a tu gusto y novedades. Sin cuentas.",
  "lang": "es",
  "id": "./",
  "start_url": "./",

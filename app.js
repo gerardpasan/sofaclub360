@@ -1,7 +1,7 @@
 /* SofaClub360 · Appsis360 · GpM1978 */
 (function () {
 'use strict';
-const VERSION = '1.6.0', FECHA = '02/01/2027';
+const VERSION = '1.6.1', FECHA = '02/01/2027';
 const API = 'https://tvfcohlmputcscmqyllw.supabase.co', CLAVE_PUB = 'sb_publishable_QvPHDQ6dEvkTzUUj3Rru7Q_FiFBjKiL'; // clave pública
 const WEB = 'https://sofaclub360.appsis360.com/', EJ = window.EJEMPLO360;
 const $ = s => document.querySelector(s), app = $('#app');
@@ -222,7 +222,7 @@ function ultimoCap(o) { const ts = Object.keys((o && o.caps) || {}).map(Number).
 
 /* ---------- Dibujos ---------- */
 const svg = (d, v = 24, n = v) => crudo(`<svg width="${n}" height="${n}" viewBox="0 0 ${v} ${v}" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`);
-const I = { filtro: svg('<path d="M4 6h16M7 12h10M10 18h4"/>'), play: crudo('<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="1" y="2" width="14" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.800"/><path d="M6.500 4.700v4.600L10.300 7z" fill="currentColor"/><path d="M5 14.600h6" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"/></svg>'), colores: crudo('<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.200"><path d="M12 3.500a8.500 8.500 0 1 0 0 17c1.800 0 2-1.300 1.300-2.300-.8-1.300 0-2.700 1.700-2.700h2.300c2 0 3.200-1.400 3.200-3.300C20.500 7.200 16.700 3.500 12 3.500z"/><g fill="currentColor" stroke="none"><circle cx="8" cy="10.500" r="1.400"/><circle cx="12" cy="7.800" r="1.400"/><circle cx="16" cy="10.300" r="1.400"/><circle cx="8.300" cy="14.800" r="1.400"/></g></svg>'), atras: svg('<path d="M15 5l-7 7 7 7"/>'), abajo: svg('<path d="M5 8l5 5 5-5"/>', 20), ok: svg('<path d="M3 8.500l3.500 3.500L13 5"/>', 16), luna: crudo('<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M20 4a11.500 11.500 0 1 0 6 16A10 10 0 0 1 20 4z" fill="#ffcc00"/></svg>'), compartir: svg('<path d="M12 15V4M8 7.500L12 3.500l4 4M6 12v7h12v-7"/>'), instalar: svg('<path d="M12 4v11M8 11.500l4 4 4-4M5 19.500h14"/>'), brillo: crudo('<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M11 4l2.200 6.800L20 13l-6.800 2.200L11 22l-2.200-6.800L2 13l6.800-2.200z" class="s2"/><path d="M20.500 2l1 3 3 1-3 1-1 3-1-3-3-1 3-1z" fill="#ffcc00" stroke="#8f1d46" stroke-width=".8"/></svg>'), aviso: svg('<path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 22h4"/>') };
+const I = { casa: svg('<path d="M4 11.500L12 4.500l8 7M6.500 10v9.500h11V10M10.300 19.500v-5h3.400v5"/>'), filtro: svg('<path d="M4 6h16M7 12h10M10 18h4"/>'), play: crudo('<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="1" y="2" width="14" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.800"/><path d="M6.500 4.700v4.600L10.300 7z" fill="currentColor"/><path d="M5 14.600h6" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"/></svg>'), colores: crudo('<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.200"><path d="M12 3.500a8.500 8.500 0 1 0 0 17c1.800 0 2-1.300 1.300-2.300-.8-1.300 0-2.700 1.700-2.700h2.300c2 0 3.200-1.400 3.200-3.300C20.500 7.200 16.700 3.500 12 3.500z"/><g fill="currentColor" stroke="none"><circle cx="8" cy="10.500" r="1.400"/><circle cx="12" cy="7.800" r="1.400"/><circle cx="16" cy="10.300" r="1.400"/><circle cx="8.300" cy="14.800" r="1.400"/></g></svg>'), atras: svg('<path d="M15 5l-7 7 7 7"/>'), abajo: svg('<path d="M5 8l5 5 5-5"/>', 20), ok: svg('<path d="M3 8.500l3.500 3.500L13 5"/>', 16), luna: crudo('<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M20 4a11.500 11.500 0 1 0 6 16A10 10 0 0 1 20 4z" fill="#ffcc00"/></svg>'), compartir: svg('<path d="M12 15V4M8 7.500L12 3.500l4 4M6 12v7h12v-7"/>'), instalar: svg('<path d="M12 4v11M8 11.500l4 4 4-4M5 19.500h14"/>'), brillo: crudo('<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M11 4l2.200 6.800L20 13l-6.800 2.200L11 22l-2.200-6.800L2 13l6.800-2.200z" class="s2"/><path d="M20.500 2l1 3 3 1-3 1-1 3-1-3-3-1 3-1z" fill="#ffcc00" stroke="#8f1d46" stroke-width=".8"/></svg>'), aviso: svg('<path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 22h4"/>') };
 const PE = 'M12 2.500l2.900 6.100 6.600.900-4.800 4.600 1.200 6.600L12 17.500l-5.900 3.200 1.200-6.600L2.500 9.500l6.600-.900z';
 const estrella = si => crudo(`<svg viewBox="0 0 24 24" aria-hidden="true"><path class="${si ? 'si' : 'no'}" d="${PE}"/></svg>`);
 const estrellas = (n, c = '') => h`<span class="est ${c}" role="img" aria-label="${n} de 5">${[1, 2, 3, 4, 5].map(i => estrella(i <= n))}</span>`;
@@ -299,8 +299,18 @@ const pie = () => h`<footer class="pie"><nav aria-label="Ayuda"><a href="https:/
 const chip = (t, on, a, v, x) => h`<button type="button" class="chip" aria-pressed="${on ? 'true' : 'false'}" data-a="${a}" data-v="${v}" data-x="${x ?? ''}">${t}</button>`;
 const WA = t => 'https://wa.me/?text=' + encodeURIComponent(t);
 const qr = (t, d) => { try { const q = qrcode(0, 'M'); q.addData(t); q.make(); const n = q.getModuleCount(); let p = ''; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) p += 'M' + x + ' ' + y + 'h1v1h-1z'; return h`<svg class="qr" viewBox="-3 -3 ${n + 6} ${n + 6}" role="img" aria-label="${d}" shape-rendering="crispEdges"><rect x="-3" y="-3" width="${n + 6}" height="${n + 6}" fill="#fff"/><path fill="#002b66" d="${p}"/></svg>`; } catch (e) { return ''; } };
-const marca = () => h`<div class="marca"><img src="logo.svg" alt="" width="30" height="30"><span>SofaClub360</span><button class="ico" data-colores360 aria-label="Elegir colores">${I.colores}</button><button class="ico" data-a="ir" data-v="recomendar" aria-label="Compartir la app">${I.compartir}</button>${!instalada() && h`<button class="ico" data-a="instalarya" aria-label="Instalar la app">${I.instalar}</button>`}</div>`;
-const T_APP = 'Con SofaClub360 apuntamos las series y pelis que queremos ver, cada uno les pone nota y nos propone qué ver esta noche. Es gratis y sin cuentas: ', T_LISTA = 'Siéntate en mi sofá: aquí apuntamos las series y pelis que queremos ver. Ábrelo, pon tu nombre y listo: ', T_RK = 'Mi ranking de series y pelis: ';
+const iconos = () => h`<button class="ico" data-colores360 aria-label="Elegir colores">${I.colores}</button><button class="ico" data-a="ir" data-v="recomendar" aria-label="Compartir la app">${I.compartir}</button>${!instalada() && h`<button class="ico" data-a="instalarya" aria-label="Instalar la app">${I.instalar}</button>`}`;
+const marca = () => h`<div class="marca"><button class="casa" data-a="ir" data-v="inicio" aria-label="Ir a la pantalla inicial">${I.casa}<span>SofaClub360</span></button>${iconos()}</div>`;
+const T_APP = `🛋️ ¿Quién ve más pelis y series en tu casa? Con SofaClub360 lo sabréis.
+
+🍿 Una lista para toda la familia o el grupo
+🏆 Ranking del sofá: puntos por pelis, capítulos y notas
+✨ Te propone qué ver según tus gustos
+🎬 Novedades, premiadas y las mejor valoradas por el público
+
+Gratis y sin cuentas: `, T_LISTA = `🛋️ ¡Hay sitio para ti en mi sofá! Aquí apuntamos las series y pelis que queremos ver, les ponemos nota y competimos por el ranking 🏆
+
+Ábrelo, pon tu nombre y listo: `, T_RK = 'Mi ranking de series y pelis: ';
 const tmdb = () => h`<div class="tmdb"><img src="tmdb.svg" alt="Logotipo de TMDB" width="44" height="44"><p>Este producto usa la API de TMDB, pero TMDB no lo respalda ni lo certifica.</p></div>`;
 const pegar = () => h`<form data-f="pegar" class="campo"><label for="enl">¿Ya tienes una lista? Pega su enlace</label><div class="lin"><input id="enl" name="enl" type="text" inputmode="url" autocomplete="off" placeholder="sofaclub360.appsis360.com/#l=…"><button class="mini">Abrir</button></div></form>`;
 
@@ -308,12 +318,14 @@ const pegar = () => h`<form data-f="pegar" class="campo"><label for="enl">¿Ya t
 let P = { v: 'lista' }, B = {}, N = null, Q = { q: '', tipo: 'todo', res: null, err: '', n: 0 }, AM = null, porAnadir = null, aviso = null;
 const V = {};
 
-V.inicio = () => h`<header class="cab"><div class="alto lg"><img src="logo.svg" alt="" width="56" height="56"><h1 tabindex="-1">SofaClub360</h1></div><p>Las series y pelis de tu gente, en una sola lista. Sin cuentas.</p>${sofa([], 4)}</header><main>
+const filasListas = () => h`<ul class="lista">${E.listas.map(l => { const d = D(l), n = d.titulos.filter(t => t.estado === 'pendiente').length; return h`<li><button class="it" data-a="abrir" data-v="${l.codigo}"><span class="d"><b>${d.nombre || l.nombre}</b><span>${l.perdida ? 'El enlace ya no funciona' : l.ejemplo ? 'Ejemplo' : n + (n === 1 ? ' pendiente' : ' pendientes')}</span></span><span class="cojs">${d.personas.slice(0, 5).map(p => coj(p, 'p'))}</span></button></li>`; })}</ul>`;
+V.inicio = () => h`<header class="cab ${E.listas.length ? 'baja' : ''}">${E.listas.length ? h`<div class="marca"><img src="logo.svg" alt="" width="40" height="40"><h1 tabindex="-1">SofaClub360</h1>${iconos()}</div>` : h`<div class="alto lg"><img src="logo.svg" alt="" width="56" height="56"><h1 tabindex="-1">SofaClub360</h1></div><p>Apuntad qué ver, poned nota y descubrid quién ve más. Sin cuentas.</p>${sofa([], 4)}`}</header><main>
+  ${E.listas.length > 0 && h`<h2>Tus sofás</h2>${filasListas()}<h2>Crear otro</h2>`}
   ${porAnadir && h`<div class="tar av"><p>Crea tu lista y guardaremos en ella <b>${porAnadir.titulo}</b>.</p></div>`}
   <form data-f="crear"><div class="campo"><label for="nom">¿Cómo te llamas?</label><input id="nom" name="nom" type="text" maxlength="30" required autocomplete="given-name" placeholder="Tu nombre o apodo" value="${B.nom ?? E.nombre}"></div>
   ${E.listas.some(l => !l.ejemplo) && h`<div class="campo"><label for="lis">Nombre de la lista</label><input id="lis" name="lis" type="text" maxlength="40" required placeholder="Por ejemplo, Amigos" value="${B.lis ?? ''}"></div>`}
   <button class="btn">${E.listas.some(l => !l.ejemplo) ? 'Crear la lista' : 'Crear mi primera lista'}</button></form>
-  ${!E.listas.length && h`<button class="btn s" data-a="ejemplo">Probar con un ejemplo</button>`}${pegar()}</main>${pie()}`;
+  ${!E.listas.length && h`<button class="btn s" data-a="ejemplo">Probar con un ejemplo</button>`}${pegar()}${E.listas.length > 0 && h`${banRk()}<button class="btn s" data-a="ir" data-v="recomendar">Compartir la app</button>`}</main>${pie()}`;
 
 const banRk = () => h`<button class="ban rk" data-a="ir" data-v="ranking"><span>${conSofa() ? h`<b>Rankings</b>Tus notas y quién ve más en el sofá` : h`<b>Mi ranking</b>Tus notas, de mejor a peor`}</span>${estrellas(3)}</button>`;
 function lineas(l, t) {
@@ -369,7 +381,7 @@ V.quien = l => h`<header class="cab"><div class="alto"><h1 tabindex="-1">Hay sit
   <p class="nota">No hace falta instalar nada ni registrarse.</p></main>${pie()}`;
 V.invitado = () => P.cargando ? h`${cab('Abriendo la lista…', 'lista')}<main><p class="nota">Un momento.</p></main>` : INV ? V.quien(INV) : V.lista();
 
-V.listas = () => h`${cab('Mis listas')}<main>${E.listas.length > 0 && banRk()}<ul class="lista">${E.listas.map(l => { const d = D(l), n = d.titulos.filter(t => t.estado === 'pendiente').length; return h`<li><button class="it" data-a="abrir" data-v="${l.codigo}"><span class="d"><b>${d.nombre || l.nombre}</b><span>${l.perdida ? 'El enlace ya no funciona' : l.ejemplo ? 'Ejemplo' : n + (n === 1 ? ' pendiente' : ' pendientes')}</span></span><span class="cojs">${d.personas.slice(0, 5).map(p => coj(p, 'p'))}</span></button></li>`; })}</ul>
+V.listas = () => h`${cab('Mis listas')}<main>${E.listas.length > 0 && banRk()}${filasListas()}
   <button class="btn" data-a="ir" data-v="inicio">Crear otra lista</button>${pegar()}<p class="nota">Tus listas se recuerdan en este dispositivo. Para abrirlas en otro, usa el enlace de cada una.</p>
   <button class="btn s" data-a="ir" data-v="recomendar">Compartir la app</button>${tmdb()}</main>${pie()}`;
 
@@ -451,7 +463,7 @@ V.descubrir = () => {
 };
 
 /* ---------- Compartir la app ---------- */
-V.recomendar = () => h`${cab('Compartir la app', E.listas.length ? 'lista' : 'inicio')}<main><div class="tar cen"><img class="logog" src="logo.svg" alt="Logo de SofaClub360" width="88" height="88"><h2>SofaClub360</h2><p class="nota">Las series y pelis de tu gente, en una sola lista. Gratis y sin cuentas.</p>${qr(WEB, 'Código QR de sofaclub360.appsis360.com')}<p class="min">Que lo escaneen con la cámara, o mándalo:</p><a class="btn" href="${WA(T_APP + WEB)}" target="_blank" rel="noopener">Enviar por WhatsApp</a>${navigator.share && h`<button class="btn s" data-a="recomendar">Enviar de otra forma</button>`}<button class="btn s" data-a="copapp">Copiar el enlace</button></div>
+V.recomendar = () => h`${cab('Compartir la app', E.listas.length ? 'lista' : 'inicio')}<main><div class="tar cen"><img class="logog" src="logo.svg" alt="Logo de SofaClub360" width="88" height="88"><h2>SofaClub360</h2><p class="nota">Una lista para tu gente, propuestas a vuestro gusto, novedades y un ranking de quién ve más. Gratis y sin cuentas.</p>${qr(WEB, 'Código QR de sofaclub360.appsis360.com')}<p class="min">Que lo escaneen con la cámara, o mándalo:</p><a class="btn" href="${WA(T_APP + WEB)}" target="_blank" rel="noopener">Enviar por WhatsApp</a>${navigator.share && h`<button class="btn s" data-a="recomendar">Enviar de otra forma</button>`}<button class="btn s" data-a="copapp">Copiar el enlace</button></div>
   <p class="nota">Con esto se abre la app, sin tus listas.${L() && !L().ejemplo ? ' Para que alguien entre en tu lista, usa Invitar.' : ''}</p>${L() && !L().ejemplo && !L().perdida && h`<button class="btn s" data-a="ir" data-v="compartir">Invitar a ${D(L()).nombre}</button>`}</main>${pie()}`;
 
 /* ---------- ¿Qué vemos esta noche? ---------- */
@@ -545,8 +557,8 @@ V.recorrido = () => { const i = P.i || 0, c = k => cartel({ arte: k }, 'm'), R =
   ['Tu lista es un sofá', 'Cada lista es un sofá, y cada persona tiene su cojín. Puedes tener varios: el tuyo, el de casa, el de los amigos.', () => sofa([PA.A], 3)],
   ['Invita con un enlace', 'Mándalo a tu gente. Lo abren, ponen su nombre y ya están dentro. Sin instalar ni registrarse.', () => h`<div class="glob">¿Te sientas? Te paso el enlace</div>${sofa([PA.A, PA.L, PA.N], 1)}`],
   ['Apunta lo que queréis ver', 'Busca una serie o película y guárdala en Pendiente, Viendo o Vista. Todos lo ven al momento.', () => h`<div class="fila">${c('olmeda')}${c('bruma')}${c('menta')}</div>${sofa([PA.A, PA.L, PA.N, PA.P])}`],
-  ['Cada uno, su opinión', 'Pon tu nota de 1 a 5 y, si quieres, un comentario. Con tus notas se hace tu ranking, listo para compartir.', () => [[PA.A, 4], [PA.L, 5], [PA.N, 3]].map(x => h`<div class="op">${coj(x[0])}${estrellas(x[1])}</div>`)],
-  ['¿Qué vemos esta noche?', 'Di quién está en el sofá y la app propone algo que no haya visto nadie. Se acabó discutir.', () => h`${c('olmeda')}${sofa([PA.A, PA.L, PA.N, PA.P])}`]], r = R[i];
+  ['Cada uno, su opinión', 'Pon tu nota de 1 a 5 y, si quieres, un comentario. Tendrás tu ranking y otro del sofá, para ver quién lleva más.', () => [[PA.A, 4], [PA.L, 5], [PA.N, 3]].map(x => h`<div class="op">${coj(x[0])}${estrellas(x[1])}</div>`)],
+  ['¿Qué vemos esta noche?', 'Di quién está en el sofá y la app propone algo que no haya visto nadie. En Descubrir, más ideas según tus gustos, novedades y premios.', () => h`${c('olmeda')}${sofa([PA.A, PA.L, PA.N, PA.P])}`]], r = R[i];
   return h`<div class="rec"><button class="sal" data-a="finrec">Saltar</button><div class="dib">${r[2]()}</div></div><main class="mrec"><div class="pts" role="img" aria-label="Paso ${i + 1} de 5">${R.map((_, j) => h`<i class="${j === i ? 'on' : ''}"></i>`)}</div><h1 tabindex="-1">${r[0]}</h1><p>${r[1]}</p><div class="dos">${i > 0 && h`<button class="btn s" data-a="paso" data-v="${i - 1}">Anterior</button>`}<button class="btn" data-a="${i < 4 ? 'paso' : 'finrec'}" data-v="${i + 1}">${i < 4 ? 'Siguiente' : 'Empezar'}</button></div></main>${pie()}`; };
 
 /* ---------- Avisos en el móvil: solo para quien los enciende ----------
